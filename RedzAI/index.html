@@ -8,7 +8,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    
+
     <script>
         window.MathJax = {
             tex: {
@@ -22,7 +22,7 @@
         };
     </script>
     <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
-    
+
     <script>
         tailwind.config = {
             theme: {
@@ -33,13 +33,13 @@
             }
         }
     </script>
-    
+
     <style>
         body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
         ::-webkit-scrollbar { width: 6px; }
         ::-webkit-scrollbar-track { background: transparent; }
         ::-webkit-scrollbar-thumb { background-color: #cbd5e1; border-radius: 10px; }
-        
+
         .typing-dot { animation: typing 1.4s infinite ease-in-out; fill: #94a3b8; }
         .typing-dot:nth-child(1) { animation-delay: 0s; }
         .typing-dot:nth-child(2) { animation-delay: 0.2s; }
@@ -65,34 +65,33 @@
 
     <div id="authModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center transition-opacity duration-300">
         <div class="relative bg-white p-8 rounded-3xl shadow-2xl w-full max-w-sm mx-4 transform transition-transform scale-100">
-            <button id="closeAuthModal" type="button" class="absolute top-4 right-5 text-slate-400 hover:text-slate-700">
+            <button id="closeAuthModal" type="button" class="absolute top-4 right-5 text-slate-400 hover:text-slate-700" aria-label="Tutup modal login">
                 <i class="fa-solid fa-xmark text-xl"></i>
             </button>
             <div class="text-center mb-6">
                 <img src="RedzAI.png" alt="Redz AI Logo" class="w-16 h-16 rounded-full object-cover mx-auto mb-4 shadow-sm border border-slate-200">
                 <h2 id="authTitle" class="text-2xl font-bold text-slate-800">Masuk ke Redz AI</h2>
-                <p id="authSubtitle" class="text-sm text-slate-500 mt-1">Masuk dengan akun global kamu.</p>
+                <p id="authSubtitle" class="text-sm text-slate-500 mt-1">Masuk dengan akun Redz AI kamu.</p>
             </div>
 
-            <!-- Tab Switcher -->
             <div class="flex bg-slate-100 p-1 rounded-xl mb-6">
-                <button type="button" id="tabLogin" class="flex-1 py-2 text-sm font-medium rounded-lg bg-white text-slate-800 shadow-sm transition-all" onclick="switchAuthMode('login')">Masuk</button>
-                <button type="button" id="tabRegister" class="flex-1 py-2 text-sm font-medium rounded-lg text-slate-500 transition-all" onclick="switchAuthMode('register')">Daftar Akun</button>
+                <button type="button" id="tabLogin" class="flex-1 py-2 text-sm font-medium rounded-lg bg-white text-slate-800 shadow-sm transition-all">Masuk</button>
+                <button type="button" id="tabRegister" class="flex-1 py-2 text-sm font-medium rounded-lg text-slate-500 transition-all">Daftar Akun</button>
             </div>
 
             <form id="authForm" class="flex flex-col gap-4">
                 <div>
-                    <label class="block text-xs font-semibold text-slate-600 mb-1">USERNAME</label>
-                    <input type="text" id="usernameInput" placeholder="Contoh: redynov" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 focus:ring-2 focus:ring-primary/20 focus:border-primary focus:outline-none transition-all text-sm" required autocomplete="username">
+                    <label for="usernameInput" class="block text-xs font-semibold text-slate-600 mb-1">EMAIL</label>
+                    <input type="email" id="usernameInput" placeholder="nama@email.com" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 focus:ring-2 focus:ring-primary/20 focus:border-primary focus:outline-none transition-all text-sm" required autocomplete="email">
                 </div>
                 <div>
-                    <label class="block text-xs font-semibold text-slate-600 mb-1">PASSWORD (Min. 5 Karakter)</label>
-                    <input type="password" id="passwordInput" placeholder="••••••••" minlength="5" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 focus:ring-2 focus:ring-primary/20 focus:border-primary focus:outline-none transition-all text-sm" required autocomplete="current-password">
+                    <label for="passwordInput" class="block text-xs font-semibold text-slate-600 mb-1">PASSWORD (Min. 8 Karakter)</label>
+                    <input type="password" id="passwordInput" placeholder="••••••••" minlength="8" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 focus:ring-2 focus:ring-primary/20 focus:border-primary focus:outline-none transition-all text-sm" required autocomplete="current-password">
                 </div>
-                
+
                 <div id="authErrorMsg" class="text-red-500 text-xs font-medium text-center hidden"></div>
 
-                <button type="submit" id="authBtn" class="w-full bg-primary hover:bg-blue-600 text-white font-medium py-3 rounded-xl transition-colors shadow-sm flex justify-center items-center gap-2 mt-2">
+                <button type="submit" id="authBtn" class="w-full bg-primary hover:bg-blue-600 text-white font-medium py-3 rounded-xl transition-colors shadow-sm flex justify-center items-center gap-2 mt-2 disabled:opacity-60 disabled:cursor-not-allowed">
                     <span id="authBtnText">Masuk Sekarang</span> <i class="fa-solid fa-arrow-right"></i>
                 </button>
             </form>
@@ -109,15 +108,15 @@
                 </h2>
                 <p id="loggedInUserDisplay" class="text-xs text-slate-500 font-medium mt-0.5 truncate max-w-[160px]"></p>
             </div>
-            <button id="closeSidebarBtn" class="text-slate-400 hover:text-red-500 transition-colors w-8 h-8 flex justify-center items-center rounded-full hover:bg-slate-100">
+            <button id="closeSidebarBtn" type="button" class="text-slate-400 hover:text-red-500 transition-colors w-8 h-8 flex justify-center items-center rounded-full hover:bg-slate-100" aria-label="Tutup sidebar">
                 <i class="fa-solid fa-xmark"></i>
             </button>
         </div>
         <div class="p-4 flex gap-2">
-            <button id="newChatBtn" class="flex-1 bg-primary/10 text-primary hover:bg-primary hover:text-white py-2.5 rounded-xl transition-all font-medium flex items-center justify-center gap-2 shadow-sm text-sm">
+            <button id="newChatBtn" type="button" class="flex-1 bg-primary/10 text-primary hover:bg-primary hover:text-white py-2.5 rounded-xl transition-all font-medium flex items-center justify-center gap-2 shadow-sm text-sm">
                 <i class="fa-solid fa-plus"></i> Chat Baru
             </button>
-            <button id="logoutBtn" class="bg-red-50 text-red-500 hover:bg-red-500 hover:text-white px-3 py-2.5 rounded-xl transition-all font-medium flex items-center justify-center shadow-sm text-sm" title="Keluar Akun">
+            <button id="logoutBtn" type="button" class="bg-red-50 text-red-500 hover:bg-red-500 hover:text-white px-3 py-2.5 rounded-xl transition-all font-medium flex items-center justify-center shadow-sm text-sm" title="Keluar Akun" aria-label="Keluar Akun">
                 <i class="fa-solid fa-right-from-bracket"></i>
             </button>
         </div>
@@ -135,11 +134,10 @@
             </div>
         </div>
         <div class="flex gap-1 md:gap-2 items-center">
-            <!-- Tambahan tombol login -->
-            <button id="loginHeaderBtn" class="bg-primary hover:bg-blue-600 text-white px-4 py-1.5 rounded-xl text-sm font-medium shadow-sm transition-all hidden" onclick="document.getElementById('authModal').classList.remove('hidden')">
+            <button id="loginHeaderBtn" type="button" class="bg-primary hover:bg-blue-600 text-white px-4 py-1.5 rounded-xl text-sm font-medium shadow-sm transition-all hidden">
                 Login
             </button>
-            <button id="openSidebarBtn" class="text-slate-500 hover:text-primary hover:bg-primary/10 p-2 md:p-2.5 rounded-full transition-all" title="Riwayat Percakapan">
+            <button id="openSidebarBtn" type="button" class="text-slate-500 hover:text-primary hover:bg-primary/10 p-2 md:p-2.5 rounded-full transition-all" title="Riwayat Percakapan" aria-label="Riwayat Percakapan">
                 <i class="fa-solid fa-bars-staggered text-lg"></i>
             </button>
         </div>
@@ -149,35 +147,35 @@
     </main>
 
     <footer class="bg-white border-t border-slate-200 p-4 z-10 w-full max-w-4xl mx-auto relative pb-safe shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]">
-        
+
         <div id="errorBanner" class="hidden absolute -top-12 left-0 right-0 mx-4 bg-red-50 border border-red-200 text-red-600 px-4 py-2 rounded-xl text-sm flex items-center justify-between shadow-sm">
             <span id="errorMessage" class="font-medium">Terjadi kesalahan. Silakan coba lagi.</span>
-            <button onclick="hideError()" class="text-red-400 hover:text-red-600 p-1">
+            <button id="closeErrorBtn" type="button" class="text-red-400 hover:text-red-600 p-1" aria-label="Tutup pesan error">
                 <i class="fa-solid fa-xmark"></i>
             </button>
         </div>
 
         <div id="imagePreviewContainer" class="hidden mb-3 bg-slate-50 border border-slate-200 p-2 rounded-xl shadow-sm inline-flex items-start gap-2 relative">
             <img id="imagePreview" src="" alt="Preview" class="h-16 w-16 object-cover rounded-lg">
-            <button type="button" id="removeImageBtn" class="absolute -top-2 -right-2 bg-white text-slate-500 hover:text-red-500 border border-slate-200 rounded-full w-6 h-6 flex items-center justify-center shadow-sm transition-colors">
+            <button type="button" id="removeImageBtn" class="absolute -top-2 -right-2 bg-white text-slate-500 hover:text-red-500 border border-slate-200 rounded-full w-6 h-6 flex items-center justify-center shadow-sm transition-colors" aria-label="Hapus gambar">
                 <i class="fa-solid fa-xmark text-xs"></i>
             </button>
         </div>
 
-        <input type="file" id="imageInput" accept="image/*" class="hidden">
+        <input type="file" id="imageInput" accept="image/jpeg,image/png,image/webp" class="hidden">
 
         <form id="chatForm" class="relative flex items-end gap-2 bg-slate-50 border border-slate-300 rounded-2xl p-2 shadow-inner focus-within:ring-2 focus-within:ring-primary/20 focus-within:border-primary transition-all">
-            <button type="button" id="uploadImgBtn" class="p-3 text-slate-400 hover:text-primary transition-colors flex-shrink-0 rounded-xl hover:bg-slate-200/50" title="Unggah Gambar">
+            <button type="button" id="uploadImgBtn" class="p-3 text-slate-400 hover:text-primary transition-colors flex-shrink-0 rounded-xl hover:bg-slate-200/50" title="Unggah Gambar" aria-label="Unggah Gambar">
                 <i class="fa-regular fa-image text-lg"></i>
             </button>
-            <textarea 
-                id="userInput" 
+            <textarea
+                id="userInput"
                 rows="1"
-                class="w-full bg-transparent border-none focus:ring-0 resize-none py-3 px-2 text-sm md:text-base placeholder-slate-400 max-h-32"
+                maxlength="4000"
+                class="w-full bg-transparent border-none focus:ring-0 focus:outline-none resize-none py-3 px-2 text-sm md:text-base placeholder-slate-400 max-h-32"
                 placeholder="Ketik pesan lu di sini..."
-                required
             ></textarea>
-            <button type="submit" id="sendBtn" class="bg-primary hover:bg-blue-600 text-white p-3 rounded-xl transition-all flex-shrink-0 shadow-sm flex items-center justify-center w-12 h-12 disabled:opacity-50 disabled:cursor-not-allowed">
+            <button type="submit" id="sendBtn" disabled class="bg-primary hover:bg-blue-600 text-white p-3 rounded-xl transition-all flex-shrink-0 shadow-sm flex items-center justify-center w-12 h-12 disabled:opacity-50 disabled:cursor-not-allowed" aria-label="Kirim pesan">
                 <i class="fa-solid fa-paper-plane"></i>
             </button>
         </form>
@@ -188,37 +186,59 @@
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        // Ubah baris import ini:
-        import { getFirestore, doc, setDoc, getDoc, collection, getDocs, addDoc, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-        const appId = 'redz-ai-global-app';
+        import {
+            getAuth,
+            createUserWithEmailAndPassword,
+            signInWithEmailAndPassword,
+            signOut,
+            onAuthStateChanged
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import {
+            getFirestore,
+            doc,
+            collection,
+            getDocs,
+            addDoc,
+            updateDoc,
+            deleteDoc
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-        // MASUKKAN CONFIG FIREBASE KAMU DI SINI:
+        // Ganti nilai di bawah jika kamu memindahkan database ke project Firebase baru
         const firebaseConfig = {
-        apiKey: "AIzaSyCLFa7lz2OchuGTFZE70ipQ5s0yn5s8z_g",
-        authDomain: "redzai.firebaseapp.com",
-        projectId: "redzai",
-        storageBucket: "redzai.firebasestorage.app",
-        messagingSenderId: "979765366916",
-        appId: "1:979765366916:web:b534f49c3c149e6da632d1",
-        measurementId: "G-4PDHH7CDZL"
+            apiKey: "AIzaSyCLFa7lz2OchuGTFZE70ipQ5s0yn5s8z_g",
+            authDomain: "redzai.firebaseapp.com",
+            projectId: "redzai",
+            storageBucket: "redzai.firebasestorage.app",
+            messagingSenderId: "979765366916",
+            appId: "1:979765366916:web:b534f49c3c149e6da632d1",
+            measurementId: "G-4PDHH7CDZL"
         };
-        
-        let app, db, auth;
-        let currentUser = null; // Menyimpan data user login aktif: { username, uid }
-        let currentAuthMode = 'login'; // 'login' atau 'register'
 
+        const ALLOWED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+        const MAX_IMAGE_FILE_BYTES = 5 * 1024 * 1024; // 5 MB
+        const MAX_IMAGE_BASE64_LENGTH = 1_400_000;
+
+        let app, db, auth;
+        let currentUser = null;
+        let currentAuthMode = 'login';
         let currentConversationId = null;
         let currentMessages = [];
         let allConversations = [];
+        let currentImageBase64 = null;
+        let currentImageMimeType = null;
+        let isSending = false;
+        let errorTimeout = null;
 
         // DOM References
         const authModal = document.getElementById('authModal');
+        const closeAuthModal = document.getElementById('closeAuthModal');
+        const loginHeaderBtn = document.getElementById('loginHeaderBtn');
         const authForm = document.getElementById('authForm');
         const usernameInput = document.getElementById('usernameInput');
         const passwordInput = document.getElementById('passwordInput');
         const authTitle = document.getElementById('authTitle');
         const authSubtitle = document.getElementById('authSubtitle');
+        const authBtn = document.getElementById('authBtn');
         const authBtnText = document.getElementById('authBtnText');
         const authErrorMsg = document.getElementById('authErrorMsg');
         const tabLogin = document.getElementById('tabLogin');
@@ -232,7 +252,8 @@
         const sendBtn = document.getElementById('sendBtn');
         const errorBanner = document.getElementById('errorBanner');
         const errorMessage = document.getElementById('errorMessage');
-        
+        const closeErrorBtn = document.getElementById('closeErrorBtn');
+
         const imageInput = document.getElementById('imageInput');
         const uploadImgBtn = document.getElementById('uploadImgBtn');
         const imagePreviewContainer = document.getElementById('imagePreviewContainer');
@@ -247,148 +268,47 @@
         const conversationList = document.getElementById('conversationList');
         const emptyHistoryMsg = document.getElementById('emptyHistoryMsg');
 
-        let currentImageBase64 = null;
-        let currentImageMimeType = null;
-
-        document.getElementById('closeAuthModal').addEventListener('click', () => {
-            authModal.classList.add('hidden');
-        });
-    
-        // Inisialisasi Firebase
-        try {
-            app = initializeApp(firebaseConfig);
-            db = getFirestore(app);
-            auth = getAuth(app);
-
-            // Cek apakah sudah tersimpan sesi login di localStorage browser untuk auto-login
-            const savedSession = localStorage.getItem('redz_ai_session');
-            if (savedSession) {
-                currentUser = JSON.parse(savedSession);
-            }
-
-            onAuthStateChanged(auth, async (user) => {
-                const loginHeaderBtn = document.getElementById('loginHeaderBtn'); // Tambahkan ini
-                
-                if (user) {
-                    if (currentUser) {
-                        authModal.classList.add('hidden');
-                        loginHeaderBtn.classList.add('hidden'); // Sembunyikan jika sudah login
-                        loggedInUserDisplay.textContent = `@${currentUser.username}`;
-                        await loadConversationsFromCloud();
-                    } else {
-                        authModal.classList.add('hidden'); 
-                        loginHeaderBtn.classList.remove('hidden'); // Tampilkan jika belum login
-                        startNewChat();
-                    }
-                } else {
-                    loginHeaderBtn.classList.remove('hidden'); // Tampilkan jika tidak ada user
-                    
-                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                        await signInWithCustomToken(auth, __initial_auth_token);
-                    } else {
-                        await signInAnonymously(auth);
-                    }
-                }
-            });
-
-        } catch (error) {
-            console.error("Firebase init error:", error);
-            showError("Gagal terhubung ke server cloud penyimpanan.");
+        function getDisplayName(user) {
+            if (!user) return 'Sobat';
+            if (user.displayName) return user.displayName;
+            return user.email ? user.email.split('@')[0] : 'Sobat';
         }
 
-        // Switch Auth Mode (Login / Register)
-        window.switchAuthMode = function(mode) {
-            currentAuthMode = mode;
-            authErrorMsg.classList.add('hidden');
-            if (mode === 'login') {
-                tabLogin.className = "flex-1 py-2 text-sm font-medium rounded-lg bg-white text-slate-800 shadow-sm transition-all";
-                tabRegister.className = "flex-1 py-2 text-sm font-medium rounded-lg text-slate-500 transition-all";
-                authTitle.textContent = "Masuk ke Redz AI";
-                authSubtitle.textContent = "Masuk dengan akun global kamu.";
-                authBtnText.textContent = "Masuk Sekarang";
-            } else {
-                tabRegister.className = "flex-1 py-2 text-sm font-medium rounded-lg bg-white text-slate-800 shadow-sm transition-all";
-                tabLogin.className = "flex-1 py-2 text-sm font-medium rounded-lg text-slate-500 transition-all";
-                authTitle.textContent = "Daftar Akun Baru";
-                authSubtitle.textContent = "Buat akun global baru untuk simpan riwayat di cloud.";
-                authBtnText.textContent = "Daftar & Masuk";
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function isSafeImageDataUrl(src) {
+            return typeof src === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(src);
+        }
+
+        function updateSendButtonState() {
+            sendBtn.disabled = isSending || (userInput.value.trim() === '' && !currentImageBase64);
+        }
+
+        function hideError() {
+            errorBanner.classList.add('hidden');
+            if (errorTimeout) {
+                clearTimeout(errorTimeout);
+                errorTimeout = null;
             }
-        };
+        }
 
-        // Handle Proses Submit Form Auth (Login & Register)
-        authForm.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const rawUsername = usernameInput.value.trim().toLowerCase();
-            const password = passwordInput.value;
+        function showError(msg) {
+            errorMessage.textContent = msg;
+            errorBanner.classList.remove('hidden');
+            if (errorTimeout) clearTimeout(errorTimeout);
+            errorTimeout = setTimeout(hideError, 5000);
+        }
 
-            if (!rawUsername || !password) return;
-            if (password.length < 5) {
-                showAuthError("Password minimal harus 5 karakter!");
-                return;
-            }
-
-            const authBtn = document.getElementById('authBtn');
-            authBtn.disabled = true;
-            authBtnText.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Memproses...';
-            authErrorMsg.classList.add('hidden');
-
-            try {
-                // Path koleksi global users di Firestore: artifacts/{appId}/public/data/global_users
-                const userDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'global_users', rawUsername);
-                const userSnapshot = await getDoc(userDocRef);
-
-                if (currentAuthMode === 'register') {
-                    if (userSnapshot.exists()) {
-                        showAuthError("Username ini sudah terdaftar! Gunakan username lain.");
-                        resetAuthBtn();
-                        return;
-                    }
-                    // Buat akun baru di database global
-                    const newUserData = {
-                        username: rawUsername,
-                        password: password, // Note: Simpan password sederhana sesuai skema database cloud publik app
-                        createdAt: Date.now()
-                    };
-                    await setDoc(userDocRef, newUserData);
-                    
-                    currentUser = { username: rawUsername, uid: auth.currentUser?.uid || 'anon' };
-                    localStorage.setItem('redz_ai_session', JSON.stringify(currentUser));
-                    
-                    authModal.classList.add('hidden');
-                    loggedInUserDisplay.textContent = `@${currentUser.username}`;
-                    await loadConversationsFromCloud();
-                    resetAuthBtn();
-                } else {
-                    // Mode Login
-                    if (!userSnapshot.exists()) {
-                        showAuthError("Username tidak ditemukan! Silakan daftar terlebih dahulu.");
-                        resetAuthBtn();
-                        return;
-                    }
-                    const userData = userSnapshot.data();
-                    if (userData.password !== password) {
-                        showAuthError("Password salah! Silakan coba lagi.");
-                        resetAuthBtn();
-                        return;
-                    }
-
-                    // ... (kode sebelumnya)
-                    currentUser = { username: rawUsername, uid: auth.currentUser?.uid || 'anon' };
-                    localStorage.setItem('redz_ai_session', JSON.stringify(currentUser));
-                    
-                    authModal.classList.add('hidden');
-                    document.getElementById('loginHeaderBtn').classList.add('hidden'); // Tambahkan ini
-                    loggedInUserDisplay.textContent = `@${currentUser.username}`;
-                    await loadConversationsFromCloud();
-                    resetAuthBtn();
-                    // ... (kode setelahnya)
-                }
-            } catch (err) {
-                console.error("Auth error:", err);
-                showAuthError("Terjadi kesalahan jaringan/database.");
-                resetAuthBtn();
-            }
-        });
+        function scrollToBottom() {
+            chatArea.scrollTo({ top: chatArea.scrollHeight, behavior: 'smooth' });
+        }
 
         function showAuthError(msg) {
             authErrorMsg.textContent = msg;
@@ -396,34 +316,30 @@
         }
 
         function resetAuthBtn() {
-            const authBtn = document.getElementById('authBtn');
             authBtn.disabled = false;
             authBtnText.textContent = currentAuthMode === 'login' ? 'Masuk Sekarang' : 'Daftar & Masuk';
         }
 
-        // Logout Session Handler
-        logoutBtn.addEventListener('click', () => {
-            if (confirm("Yakin mau keluar akun?")) {
-                localStorage.removeItem('redz_ai_session');
-                currentUser = null;
-                currentConversationId = null;
-                currentMessages = [];
-                allConversations = [];
-                
-                // TAMBAHKAN DUA BARIS INI:
-                renderSidebar(); // Merender ulang sidebar agar daftar chat kosong
-                loggedInUserDisplay.textContent = ''; // Mengosongkan nama user yang nyantol
-                
-                chatArea.innerHTML = '';
-                usernameInput.value = '';
-                passwordInput.value = '';
-                authModal.classList.remove('hidden');
-                document.getElementById('loginHeaderBtn').classList.remove('hidden');
-                toggleSidebar(false);
+        function switchAuthMode(mode) {
+            currentAuthMode = mode;
+            authErrorMsg.classList.add('hidden');
+            if (mode === 'login') {
+                tabLogin.className = 'flex-1 py-2 text-sm font-medium rounded-lg bg-white text-slate-800 shadow-sm transition-all';
+                tabRegister.className = 'flex-1 py-2 text-sm font-medium rounded-lg text-slate-500 transition-all';
+                authTitle.textContent = 'Masuk ke Redz AI';
+                authSubtitle.textContent = 'Masuk dengan akun Redz AI kamu.';
+                authBtnText.textContent = 'Masuk Sekarang';
+                passwordInput.setAttribute('autocomplete', 'current-password');
+            } else {
+                tabRegister.className = 'flex-1 py-2 text-sm font-medium rounded-lg bg-white text-slate-800 shadow-sm transition-all';
+                tabLogin.className = 'flex-1 py-2 text-sm font-medium rounded-lg text-slate-500 transition-all';
+                authTitle.textContent = 'Daftar Akun Baru';
+                authSubtitle.textContent = 'Buat akun baru untuk simpan riwayat di cloud.';
+                authBtnText.textContent = 'Daftar & Masuk';
+                passwordInput.setAttribute('autocomplete', 'new-password');
             }
-        });
+        }
 
-        // Sidebar Controls
         function toggleSidebar(show) {
             if (show) {
                 sidebar.classList.remove('translate-x-full');
@@ -436,6 +352,21 @@
             }
         }
 
+        function clearSelectedImage() {
+            currentImageBase64 = null;
+            currentImageMimeType = null;
+            imageInput.value = '';
+            imagePreview.removeAttribute('src');
+            imagePreviewContainer.classList.add('hidden');
+            updateSendButtonState();
+        }
+
+        // Event Bindings
+        closeAuthModal.addEventListener('click', () => authModal.classList.add('hidden'));
+        loginHeaderBtn.addEventListener('click', () => authModal.classList.remove('hidden'));
+        tabLogin.addEventListener('click', () => switchAuthMode('login'));
+        tabRegister.addEventListener('click', () => switchAuthMode('register'));
+        closeErrorBtn.addEventListener('click', hideError);
         openSidebarBtn.addEventListener('click', () => toggleSidebar(true));
         closeSidebarBtn.addEventListener('click', () => toggleSidebar(false));
         sidebarOverlay.addEventListener('click', () => toggleSidebar(false));
@@ -443,218 +374,336 @@
             startNewChat();
             toggleSidebar(false);
         });
+        uploadImgBtn.addEventListener('click', () => imageInput.click());
+        removeImageBtn.addEventListener('click', clearSelectedImage);
 
-        // Input textarea autosize
+        // Inisialisasi Firebase
+        try {
+            app = initializeApp(firebaseConfig);
+            db = getFirestore(app);
+            auth = getAuth(app);
+
+            onAuthStateChanged(auth, async (user) => {
+                if (user && user.isAnonymous) {
+                    await signOut(auth);
+                    return;
+                }
+
+                currentUser = user;
+
+                if (user) {
+                    authModal.classList.add('hidden');
+                    loginHeaderBtn.classList.add('hidden');
+                    loggedInUserDisplay.textContent = `@${getDisplayName(user)}`;
+                    await loadConversationsFromCloud();
+                } else {
+                    currentConversationId = null;
+                    currentMessages = [];
+                    allConversations = [];
+                    renderSidebar();
+                    loggedInUserDisplay.textContent = '';
+                    loginHeaderBtn.classList.remove('hidden');
+                    authModal.classList.remove('hidden');
+                    startNewChat();
+                }
+            });
+        } catch (error) {
+            console.error('Firebase init error:', error);
+            showError('Gagal terhubung ke server cloud penyimpanan.');
+        }
+
+        // Handle Login / Register via Firebase Auth
+        authForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = usernameInput.value.trim();
+            const password = passwordInput.value;
+
+            if (!email || !password) return;
+            if (password.length < 8) {
+                showAuthError('Password minimal harus 8 karakter!');
+                return;
+            }
+
+            authBtn.disabled = true;
+            authBtnText.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Memproses...';
+            authErrorMsg.classList.add('hidden');
+
+            try {
+                if (currentAuthMode === 'register') {
+                    await createUserWithEmailAndPassword(auth, email, password);
+                } else {
+                    await signInWithEmailAndPassword(auth, email, password);
+                }
+                usernameInput.value = '';
+                passwordInput.value = '';
+            } catch (err) {
+                console.error('Auth error:', err.code);
+                if (err.code === 'auth/email-already-in-use') {
+                    showAuthError('Email sudah terdaftar. Silakan masuk.');
+                } else if (err.code === 'auth/invalid-credential') {
+                    showAuthError('Email atau password salah.');
+                } else if (err.code === 'auth/invalid-email') {
+                    showAuthError('Format email tidak valid.');
+                } else if (err.code === 'auth/weak-password') {
+                    showAuthError('Password terlalu lemah (minimal 8 karakter).');
+                } else if (err.code === 'auth/too-many-requests') {
+                    showAuthError('Terlalu banyak percobaan. Coba beberapa saat lagi.');
+                } else if (err.code === 'auth/network-request-failed') {
+                    showAuthError('Koneksi gagal. Periksa internet kamu.');
+                } else {
+                    showAuthError('Gagal masuk/mendaftar. Periksa kembali data kamu.');
+                }
+            } finally {
+                resetAuthBtn();
+            }
+        });
+
+        // Logout Session
+        logoutBtn.addEventListener('click', async () => {
+            if (!confirm('Yakin mau keluar akun?')) return;
+            try {
+                await signOut(auth);
+                toggleSidebar(false);
+            } catch (err) {
+                console.error('Logout error:', err);
+                showError('Gagal keluar akun.');
+            }
+        });
+
+        // Autosize textarea
         userInput.addEventListener('input', function() {
             this.style.height = 'auto';
-            this.style.height = (this.scrollHeight) + 'px';
+            this.style.height = this.scrollHeight + 'px';
             if (this.scrollHeight > 128) {
                 this.style.overflowY = 'auto';
                 this.style.height = '128px';
             } else {
                 this.style.overflowY = 'hidden';
             }
-            sendBtn.disabled = this.value.trim() === '' && !currentImageBase64;
-        });
-
-        uploadImgBtn.addEventListener('click', () => imageInput.click());
-        
-        imageInput.addEventListener('change', function(e) {
-            const file = e.target.files[0];
-            if (file) {
-                const reader = new FileReader();
-                reader.onload = function(event) {
-                    const img = new Image();
-                    img.onload = function() {
-                        const canvas = document.createElement('canvas');
-                        const MAX_WIDTH = 800;
-                        let width = img.width;
-                        let height = img.height;
-
-                        if (width > MAX_WIDTH) {
-                            height *= MAX_WIDTH / width;
-                            width = MAX_WIDTH;
-                        }
-                        canvas.width = width;
-                        canvas.height = height;
-                        const ctx = canvas.getContext('2d');
-                        ctx.drawImage(img, 0, 0, width, height);
-                        
-                        const dataUrl = canvas.toDataURL('image/jpeg', 0.7);
-                        currentImageBase64 = dataUrl.split(',')[1];
-                        currentImageMimeType = 'image/jpeg';
-                        
-                        imagePreview.src = dataUrl;
-                        imagePreviewContainer.classList.remove('hidden');
-                        sendBtn.disabled = false;
-                    }
-                    img.src = event.target.result;
-                };
-                reader.readAsDataURL(file);
-            }
-        });
-
-        removeImageBtn.addEventListener('click', () => {
-            currentImageBase64 = null;
-            currentImageMimeType = null;
-            imageInput.value = '';
-            imagePreviewContainer.classList.add('hidden');
-            sendBtn.disabled = userInput.value.trim() === '';
+            updateSendButtonState();
         });
 
         userInput.addEventListener('keydown', function(e) {
             if (e.key === 'Enter' && !e.shiftKey) {
                 e.preventDefault();
-                if (!sendBtn.disabled) chatForm.dispatchEvent(new Event('submit'));
+                if (!isSending && (userInput.value.trim() !== '' || currentImageBase64)) {
+                    if (typeof chatForm.requestSubmit === 'function') {
+                        chatForm.requestSubmit();
+                    } else {
+                        chatForm.dispatchEvent(new Event('submit', { cancelable: true }));
+                    }
+                }
             }
         });
 
-        function hideError() { errorBanner.classList.add('hidden'); }
-        function showError(msg) {
-            errorMessage.textContent = msg;
-            errorBanner.classList.remove('hidden');
-            setTimeout(hideError, 5000);
-        }
-        function scrollToBottom() {
-            chatArea.scrollTo({ top: chatArea.scrollHeight, behavior: 'smooth' });
-        }
+        // Validasi & kompres gambar di client
+        imageInput.addEventListener('change', function(e) {
+            const file = e.target.files?.[0];
+            if (!file) return;
 
-        // Sinkronisasi Riwayat Chat Cloud Global berdasarkan Username
+            if (!ALLOWED_IMAGE_TYPES.has(file.type) || file.size > MAX_IMAGE_FILE_BYTES) {
+                showError('Pilih file gambar JPG, PNG, atau WebP maksimal 5 MB.');
+                clearSelectedImage();
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onerror = () => {
+                showError('Gagal membaca file gambar.');
+                clearSelectedImage();
+            };
+            reader.onload = function(event) {
+                const img = new Image();
+                img.onerror = () => {
+                    showError('File gambar tidak valid atau rusak.');
+                    clearSelectedImage();
+                };
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    const MAX_WIDTH = 800;
+                    let width = img.width;
+                    let height = img.height;
+
+                    if (width > MAX_WIDTH) {
+                        height = Math.round(height * (MAX_WIDTH / width));
+                        width = MAX_WIDTH;
+                    }
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, width, height);
+
+                    let dataUrl = canvas.toDataURL('image/jpeg', 0.7);
+                    let base64 = dataUrl.split(',')[1] || '';
+
+                    if (base64.length > MAX_IMAGE_BASE64_LENGTH) {
+                        dataUrl = canvas.toDataURL('image/jpeg', 0.5);
+                        base64 = dataUrl.split(',')[1] || '';
+                    }
+                    if (!base64 || base64.length > MAX_IMAGE_BASE64_LENGTH) {
+                        showError('Ukuran gambar masih terlalu besar setelah dikompres.');
+                        clearSelectedImage();
+                        return;
+                    }
+
+                    currentImageBase64 = base64;
+                    currentImageMimeType = 'image/jpeg';
+                    imagePreview.src = dataUrl;
+                    imagePreviewContainer.classList.remove('hidden');
+                    updateSendButtonState();
+                };
+                img.src = event.target.result;
+            };
+            reader.readAsDataURL(file);
+        });
+
+        // Firestore: path terisolasi per UID
         async function loadConversationsFromCloud() {
             if (!currentUser) return;
-            // Path koleksi chat cloud khusus user: artifacts/{appId}/public/data/global_users/{username}/conversations
-            const convRef = collection(db, 'artifacts', appId, 'public', 'data', 'global_users', currentUser.username, 'conversations');
+            const convRef = collection(db, 'users', currentUser.uid, 'conversations');
             try {
                 const snapshot = await getDocs(convRef);
-                allConversations = snapshot.docs.map(doc => ({
-                    id: doc.id,
-                    ...doc.data()
-                })).sort((a, b) => b.updatedAt - a.updatedAt);
-                
-                renderSidebar();
-                // Selalu mulai dengan chat baru setiap kali web dimuat ulang atau berhasil login
-                startNewChat();
+                allConversations = snapshot.docs
+                    .map(d => ({ id: d.id, ...d.data() }))
+                    .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
 
+                renderSidebar();
+                startNewChat();
             } catch (error) {
-                console.error("Error loading cloud history:", error);
+                console.error('Error loading cloud history:', error);
+                showError('Gagal memuat riwayat chat dari cloud.');
+                startNewChat();
             }
         }
 
         function renderSidebar() {
-            conversationList.innerHTML = '';
+            conversationList.replaceChildren();
             if (allConversations.length === 0) {
                 emptyHistoryMsg.style.display = 'block';
+                conversationList.appendChild(emptyHistoryMsg);
                 return;
             }
             emptyHistoryMsg.style.display = 'none';
 
             allConversations.forEach(conv => {
                 const isAktif = conv.id === currentConversationId;
-                
-                // Buat container pembungkus
+
                 const divWrapper = document.createElement('div');
                 divWrapper.className = `flex items-center w-full rounded-xl transition-colors mb-1 pr-1 ${isAktif ? 'bg-primary/10' : 'hover:bg-slate-100'}`;
 
-                // Tombol utama untuk membuka chat
                 const btn = document.createElement('button');
+                btn.type = 'button';
                 btn.className = `flex-1 text-left p-3 text-sm truncate flex items-center gap-2 ${isAktif ? 'text-primary font-medium' : 'text-slate-700'}`;
-                btn.innerHTML = `<i class="fa-regular fa-message opacity-70"></i> <span class="truncate">${conv.title || 'Chat Baru'}</span>`;
-                btn.onclick = () => {
+
+                const msgIcon = document.createElement('i');
+                msgIcon.className = 'fa-regular fa-message opacity-70';
+
+                const titleSpan = document.createElement('span');
+                titleSpan.className = 'truncate';
+                titleSpan.textContent = conv.title || 'Chat Baru';
+
+                btn.append(msgIcon, titleSpan);
+                btn.addEventListener('click', () => {
                     loadConversation(conv.id);
                     toggleSidebar(false);
-                };
+                });
 
-                // Tombol untuk menghapus chat
                 const deleteBtn = document.createElement('button');
+                deleteBtn.type = 'button';
                 deleteBtn.className = 'w-8 h-8 mr-1 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors flex-shrink-0 flex items-center justify-center';
-                deleteBtn.innerHTML = '<i class="fa-regular fa-trash-can"></i>';
-                deleteBtn.title = "Hapus Chat";
-                deleteBtn.onclick = (e) => {
-                    e.stopPropagation(); // Mencegah chat terbuka saat tombol hapus diklik
-                    deleteConversation(conv.id);
-                };
+                deleteBtn.title = 'Hapus Chat';
+                deleteBtn.setAttribute('aria-label', 'Hapus Chat');
 
-                divWrapper.appendChild(btn);
-                divWrapper.appendChild(deleteBtn);
+                const trashIcon = document.createElement('i');
+                trashIcon.className = 'fa-regular fa-trash-can';
+                deleteBtn.appendChild(trashIcon);
+
+                deleteBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    deleteConversation(conv.id);
+                });
+
+                divWrapper.append(btn, deleteBtn);
                 conversationList.appendChild(divWrapper);
             });
         }
 
         async function deleteConversation(id) {
-            if (!confirm("Yakin mau menghapus riwayat chat ini?")) return;
+            if (!currentUser) return;
+            if (!confirm('Yakin mau menghapus riwayat chat ini?')) return;
 
             try {
-                // Menghapus data dari Firestore
-                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'global_users', currentUser.username, 'conversations', id);
+                const docRef = doc(db, 'users', currentUser.uid, 'conversations', id);
                 await deleteDoc(docRef);
 
-                // Menghapus data dari memori lokal (array)
                 allConversations = allConversations.filter(c => c.id !== id);
-
-                // Jika chat yang sedang aktif dihapus, kembali ke tampilan chat baru
                 if (currentConversationId === id) {
                     startNewChat();
                 }
-
-                // Render ulang sidebar
                 renderSidebar();
             } catch (error) {
-                console.error("Error deleting conversation:", error);
-                showError("Gagal menghapus riwayat chat.");
+                console.error('Error deleting conversation:', error);
+                showError('Gagal menghapus riwayat chat.');
             }
         }
 
         function startNewChat() {
             currentConversationId = null;
             currentMessages = [];
-            chatArea.innerHTML = '';
-            
-            const welcomeMsg = `Halo @${currentUser.username}! 👋 Gue **Redz AI** nih.\n\nAda yang bisa gue bantu hari ini? Lo bisa nanya apa aja, bahas soal Matematika yang susah, atau nanya seputar gambar. Santuy aja ketik di bawah yak!`;
-            
+            chatArea.replaceChildren();
+
+            const welcomeMsg = `Halo @${getDisplayName(currentUser)}! 👋 Gue **Redz AI** nih.\n\nAda yang bisa gue bantu hari ini? Lo bisa nanya apa aja, bahas soal Matematika yang susah, atau nanya seputar gambar. Santuy aja ketik di bawah yak!`;
+
             currentMessages.push({ role: 'model', text: welcomeMsg });
             renderChatArea();
+            renderSidebar();
         }
 
         function loadConversation(id) {
             const conv = allConversations.find(c => c.id === id);
-            if (conv) {
-                currentConversationId = conv.id;
-                currentMessages = conv.messages || [];
-                renderChatArea();
-                renderSidebar();
-            }
+            if (!conv) return;
+            currentConversationId = conv.id;
+            currentMessages = Array.isArray(conv.messages) ? [...conv.messages] : [];
+            renderChatArea();
+            renderSidebar();
         }
 
-        async function saveMessageToCloud(role, text, imageBase64 = null) {
+        async function saveMessageToCloud(role, text) {
             if (!currentUser) return;
-            
-            const newMessage = { role, text, image: imageBase64 };
+            const uid = currentUser.uid;
+
+            // Tidak menyimpan base64 gambar penuh ke Firestore agar dokumen tidak melewati batas 1 MiB
+            const newMessage = { role, text };
             currentMessages.push(newMessage);
 
-            const convRef = collection(db, 'artifacts', appId, 'public', 'data', 'global_users', currentUser.username, 'conversations');
+            const convRef = collection(db, 'users', uid, 'conversations');
             const now = Date.now();
 
             try {
                 if (!currentConversationId) {
-                    const title = text.length > 25 ? text.substring(0, 25) + '...' : text;
+                    const title = text.length > 30 ? text.substring(0, 30) + '...' : text;
                     const docRef = await addDoc(convRef, {
-                        title: title,
+                        title,
                         messages: currentMessages,
                         updatedAt: now
                     });
                     currentConversationId = docRef.id;
-                    
-                    allConversations.unshift({ id: docRef.id, title, messages: currentMessages, updatedAt: now });
+                    allConversations.unshift({
+                        id: docRef.id,
+                        title,
+                        messages: [...currentMessages],
+                        updatedAt: now
+                    });
                 } else {
-                    const docToUpdate = doc(db, 'artifacts', appId, 'public', 'data', 'global_users', currentUser.username, 'conversations', currentConversationId);
+                    const docToUpdate = doc(db, 'users', uid, 'conversations', currentConversationId);
                     await updateDoc(docToUpdate, {
                         messages: currentMessages,
                         updatedAt: now
                     });
-                    
+
                     const idx = allConversations.findIndex(c => c.id === currentConversationId);
                     if (idx > -1) {
-                        allConversations[idx].messages = currentMessages;
+                        allConversations[idx].messages = [...currentMessages];
                         allConversations[idx].updatedAt = now;
                         const moved = allConversations.splice(idx, 1)[0];
                         allConversations.unshift(moved);
@@ -662,81 +711,92 @@
                 }
                 renderSidebar();
             } catch (error) {
-                console.error("Error saving message to cloud:", error);
+                console.error('Error saving message to cloud:', error);
+                showError('Riwayat chat gagal disimpan ke cloud.');
             }
         }
 
         function formatSimpleMarkdown(text) {
             if (!text) return '';
-    
-            // 1. Amankan tag HTML agar tidak tereksekusi
-            let html = text.replace(/</g, "&lt;").replace(/>/g, "&gt;");
-    
-            // 2. Heading (### Judul)
+            let html = escapeHtml(text);
+            const token = 'RZA' + Math.random().toString(36).slice(2, 8);
+
+            const blocks = [];
+            html = html.replace(/```(?:\w+)?\n?([\s\S]*?)```/g, (_, code) => {
+                const idx = blocks.push(
+                    `<pre class="bg-slate-800 text-slate-100 p-3 rounded-xl overflow-x-auto my-2 text-sm font-mono"><code>${code}</code></pre>`
+                ) - 1;
+                return `${token}PRE${idx}X`;
+            });
+
+            const inlines = [];
+            html = html.replace(/`([^`]+)`/g, (_, code) => {
+                const idx = inlines.push(
+                    `<code class="bg-slate-200 px-1.5 py-0.5 rounded text-sm text-primary font-mono">${code}</code>`
+                ) - 1;
+                return `${token}CODE${idx}X`;
+            });
+
             html = html.replace(/^### (.*$)/gim, '<h3 class="text-lg font-bold text-slate-800 mt-4 mb-2">$1</h3>');
             html = html.replace(/^## (.*$)/gim, '<h2 class="text-xl font-bold text-slate-800 mt-5 mb-3 border-b border-slate-200 pb-1">$1</h2>');
             html = html.replace(/^# (.*$)/gim, '<h1 class="text-2xl font-bold text-slate-900 mt-6 mb-4">$1</h1>');
-
-            // 3. Bold (**teks**) dan Italic (*teks*)
             html = html.replace(/\*\*(.*?)\*\*/g, '<strong class="font-semibold">$1</strong>');
-            // Note: Italic sengaja tidak menggunakan bintang tunggal agar tidak bentrok dengan bullet list. Jika AI sering pakai *italic*, gunakan regex yang lebih kompleks.
-    
-            // 4. Code Blocks dan Inline Code
-            html = html.replace(/```([\s\S]*?)```/g, '<pre class="bg-slate-800 text-slate-100 p-3 rounded-xl overflow-x-auto my-2 text-sm font-mono"><code>$1</code></pre>');
-            html = html.replace(/`([^`]+)`/g, '<code class="bg-slate-200 px-1.5 py-0.5 rounded text-sm text-primary font-mono">$1</code>');
-
-            // 5. Unordered List (Bullet points menggunakan * atau - di awal baris)
             html = html.replace(/^[\*\-] (.*$)/gim, '<li class="ml-4 list-disc marker:text-primary">$1</li>');
-
-            // 6. Ordered List (Angka seperti 1., 2.)
             html = html.replace(/^\d+\. (.*$)/gim, '<li class="ml-4 list-decimal marker:text-primary font-medium">$1</li>');
-
-            // 7. Bungkus list <li> yang berurutan ke dalam <ul> atau <ol>
             html = html.replace(/(<li class="ml-4 list-disc[^>]*>.*<\/li>\n?)+/g, '<ul class="mb-3 space-y-1">$&</ul>');
             html = html.replace(/(<li class="ml-4 list-decimal[^>]*>.*<\/li>\n?)+/g, '<ol class="mb-3 space-y-1">$&</ol>');
 
-            // 8. Line breaks untuk newline biasa yang tidak berada di dalam list/heading
-            // Kita gunakan teknik ini agar <br> tidak merusak struktur HTML <ul>/<li>
+            const preLineRegex = new RegExp(`^${token}PRE\\d+X$`);
             html = html.split('\n').map(line => {
-                if(line.trim() === '' || line.startsWith('<h') || line.startsWith('<ul') || line.startsWith('<ol') || line.startsWith('<li') || line.startsWith('</ul') || line.startsWith('</ol') || line.startsWith('<pre')) {
-                     return line;
+                const t = line.trim();
+                if (t === '' || /^<(h|ul|ol|li|\/ul|\/ol)/.test(t) || preLineRegex.test(t)) {
+                    return line;
                 }
                 return line + '<br>';
             }).join('\n');
-    
-            // Bersihkan sisa tag kosong
-            html = html.replace(/<br><\/ul>/g, '</ul>');
-            html = html.replace(/<br><\/ol>/g, '</ol>');
 
+            html = html.replace(/<br><\/ul>/g, '</ul>').replace(/<br><\/ol>/g, '</ol>');
+            html = html.replace(new RegExp(`${token}CODE(\\d+)X`, 'g'), (m, idx) => inlines[Number(idx)] ?? m);
+            html = html.replace(new RegExp(`${token}PRE(\\d+)X`, 'g'), (m, idx) => blocks[Number(idx)] ?? m);
             return html;
         }
 
         function renderChatArea() {
-            chatArea.innerHTML = '';
-            currentMessages.forEach(msg => appendMessageElement(msg.role, msg.text, msg.image));
+            chatArea.replaceChildren();
+            currentMessages.forEach(msg => appendMessageElement(msg.role, msg.text, null));
         }
 
         function appendMessageElement(role, text, imageSrc = null, isLoading = false) {
             const messageDiv = document.createElement('div');
-            
-            if (role === 'user') {
-                // Tambahkan 'items-start' agar gelembung tidak meregang secara vertikal
-                messageDiv.className = 'flex gap-3 md:gap-4 w-full flex-row-reverse items-start';
-                let imageHtml = imageSrc ? `<img src="${imageSrc}" class="max-w-[200px] md:max-w-[280px] rounded-lg mb-2 border border-white/20 object-cover shadow-sm">` : '';
-                messageDiv.innerHTML = `
-                    <div class="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-primary flex-shrink-0 shadow-sm border border-primary/20">
-                       <i class="fa-solid fa-user text-sm"></i>
-                    </div>
-                    <!-- Tambahkan 'w-fit' dan 'break-words' agar ukuran kotak pas mengikuti panjang teks/gambar -->
-                    <div class="bg-primary text-white rounded-2xl rounded-tr-sm px-4 py-3 shadow-sm max-w-[85%] w-fit break-words whitespace-pre-wrap text-sm md:text-base flex flex-col items-end leading-relaxed">
-                        ${imageHtml}
-                        <div>${formatSimpleMarkdown(text)}</div>
-                    </div>
-                `;
-            } else {
 
+            if (role === 'user') {
+                messageDiv.className = 'flex gap-3 md:gap-4 w-full flex-row-reverse items-start';
+
+                const avatarDiv = document.createElement('div');
+                avatarDiv.className = 'w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-primary flex-shrink-0 shadow-sm border border-primary/20';
+                const userIcon = document.createElement('i');
+                userIcon.className = 'fa-solid fa-user text-sm';
+                avatarDiv.appendChild(userIcon);
+
+                const bubbleDiv = document.createElement('div');
+                bubbleDiv.className = 'bg-primary text-white rounded-2xl rounded-tr-sm px-4 py-3 shadow-sm max-w-[85%] w-fit break-words whitespace-pre-wrap text-sm md:text-base flex flex-col items-end leading-relaxed';
+
+                if (isSafeImageDataUrl(imageSrc)) {
+                    const imgEl = document.createElement('img');
+                    imgEl.src = imageSrc;
+                    imgEl.alt = 'Gambar unggahan';
+                    imgEl.className = 'max-w-[200px] md:max-w-[280px] rounded-lg mb-2 border border-white/20 object-cover shadow-sm';
+                    bubbleDiv.appendChild(imgEl);
+                }
+
+                const textDiv = document.createElement('div');
+                textDiv.textContent = text;
+                bubbleDiv.appendChild(textDiv);
+
+                messageDiv.append(avatarDiv, bubbleDiv);
+            } else {
                 messageDiv.className = 'flex gap-3 md:gap-4 w-full group';
-                
+
                 if (isLoading) {
                     messageDiv.id = 'typingIndicator';
                     messageDiv.innerHTML = `
@@ -750,111 +810,127 @@
                         </div>
                     `;
                 } else {
-                    let imageHtml = imageSrc ? `<div class="bg-white border border-slate-200 rounded-2xl p-2 shadow-sm mb-2"><img src="${imageSrc}" class="w-full rounded-xl" alt="Image"></div>` : '';
-                    
-                    messageDiv.innerHTML = `
-                        <img src="RedzAI.png" class="w-8 h-8 rounded-full object-cover border border-slate-300 flex-shrink-0 mt-1 shadow-sm" alt="Redz AI">
-                        <div class="flex flex-col gap-1 max-w-[85%] min-w-0">
-                            ${imageHtml}
-                            <div class="bg-white border border-slate-200 rounded-2xl rounded-tl-sm px-4 md:px-5 py-3 md:py-4 shadow-sm text-sm md:text-base overflow-x-auto break-words leading-relaxed text-slate-700">
-                                ${formatSimpleMarkdown(text)}
-                            </div>
-                        </div>
-                    `;
+                    const avatarImg = document.createElement('img');
+                    avatarImg.src = 'RedzAI.png';
+                    avatarImg.alt = 'Redz AI';
+                    avatarImg.className = 'w-8 h-8 rounded-full object-cover border border-slate-300 flex-shrink-0 mt-1 shadow-sm';
+
+                    const contentWrapper = document.createElement('div');
+                    contentWrapper.className = 'flex flex-col gap-1 max-w-[85%] min-w-0';
+
+                    if (isSafeImageDataUrl(imageSrc)) {
+                        const imgCard = document.createElement('div');
+                        imgCard.className = 'bg-white border border-slate-200 rounded-2xl p-2 shadow-sm mb-2';
+                        const imgEl = document.createElement('img');
+                        imgEl.src = imageSrc;
+                        imgEl.alt = 'Gambar';
+                        imgEl.className = 'w-full rounded-xl';
+                        imgCard.appendChild(imgEl);
+                        contentWrapper.appendChild(imgCard);
+                    }
+
+                    const bubbleDiv = document.createElement('div');
+                    bubbleDiv.className = 'bg-white border border-slate-200 rounded-2xl rounded-tl-sm px-4 md:px-5 py-3 md:py-4 shadow-sm text-sm md:text-base overflow-x-auto break-words leading-relaxed text-slate-700';
+                    bubbleDiv.innerHTML = formatSimpleMarkdown(text);
+
+                    contentWrapper.appendChild(bubbleDiv);
+                    messageDiv.append(avatarImg, contentWrapper);
                 }
             }
-            
+
             chatArea.appendChild(messageDiv);
             scrollToBottom();
 
-            if (!isLoading && role === 'model' && window.MathJax) {
+            if (!isLoading && role === 'model' && window.MathJax?.typesetPromise) {
                 MathJax.typesetPromise([messageDiv]).catch((err) => console.log('MathJax Error:', err.message));
             }
-            
+
             return messageDiv;
         }
 
         async function fetchAIResponse(userText, imageBase64, imageMime) {
-            const userParts = [{ text: userText }];
-            if (imageBase64 && imageMime) {
-                userParts.push({ inlineData: { mimeType: imageMime, data: imageBase64 } });
-            }
-
-            const apiHistory = currentMessages.map(msg => ({
+            // Kecualikan pesan user terbaru yang sudah di-push ke currentMessages
+            const historyForApi = currentMessages.slice(0, -1).map(msg => ({
                 role: msg.role,
-                parts: [{ text: msg.text }] 
+                text: msg.text
             }));
-            
-            apiHistory.push({ role: 'user', parts: userParts });
 
             const payload = {
-                contents: apiHistory,
-                systemInstruction: {
-                    parts: [{ text: `Kamu adalah Redz AI, asisten cerdas buatan Redy N.A. Gaya bahasamu gaul, santai, asik, ala anak muda sekarang (pakai sapaan lo/gue), tapi tetap sopan. Lawan bicaramu bernama @${currentUser.username}. HANYA JIKA pengguna bertanya spesifik tentang soal Matematika/Fisika/Sains, gunakan format LaTeX yang dibungkus simbol '$' untuk inline atau '$$' untuk blok. Jika pertanyaan tidak berhubungan dengan hitungan atau rumus eksak, jawablah dengan teks biasa tanpa menyisipkan simbol atau rumus matematika apa pun.` }]
-                }
+                message: userText,
+                history: historyForApi,
+                image: (imageBase64 && imageMime) ? { mimeType: imageMime, data: imageBase64 } : null
             };
 
-            const apiUrl = '/api/chat'; // Menembak ke file chat.js yang kita buat
-
             try {
-                const response = await fetch(apiUrl, {
+                const idToken = await currentUser.getIdToken();
+                const response = await fetch('/api/chat', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${idToken}`
+                    },
                     body: JSON.stringify(payload)
                 });
 
-                if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-
-                const result = await response.json();
-                const aiText = result.candidates?.[0]?.content?.parts?.[0]?.text;
-
-                if (aiText) {
-                    const indicator = document.getElementById('typingIndicator');
-                    if (indicator) indicator.remove();
-                    
-                    appendMessageElement('model', aiText);
-                    await saveMessageToCloud('model', aiText);
+                const result = await response.json().catch(() => ({}));
+                if (!response.ok) {
+                    throw new Error(result.error || `HTTP error! status: ${response.status}`);
                 }
-            } catch (error) {
-                console.error("API Error:", error);
+
+                const aiText = result.candidates?.[0]?.content?.parts?.[0]?.text;
                 const indicator = document.getElementById('typingIndicator');
                 if (indicator) indicator.remove();
-                showError("Gagal menghubungi AI. Cek koneksi internet lo ya.");
-                currentMessages.pop(); 
+
+                if (aiText) {
+                    appendMessageElement('model', aiText);
+                    await saveMessageToCloud('model', aiText);
+                } else {
+                    showError('AI tidak mengembalikan jawaban. Coba ubah kalimat pertanyaan lo.');
+                }
+            } catch (error) {
+                console.error('API Error:', error);
+                const indicator = document.getElementById('typingIndicator');
+                if (indicator) indicator.remove();
+                showError(error.message || 'Gagal menghubungi AI. Cek koneksi internet lo ya.');
             }
         }
 
         chatForm.addEventListener('submit', async function(e) {
             e.preventDefault();
+            if (isSending) return;
+
             if (!currentUser) {
                 authModal.classList.remove('hidden');
                 return;
             }
-            
+
             const message = userInput.value.trim();
             const hasImage = currentImageBase64 !== null;
             if (!message && !hasImage) return;
 
-            const msgToDisplay = message || "Tolong analisis gambar ini.";
-            
+            const msgToDisplay = message || 'Tolong analisis gambar ini.';
             const imgB64 = currentImageBase64;
             const imgMime = currentImageMimeType;
             const imgDataUrl = hasImage ? imagePreview.src : null;
 
+            isSending = true;
             userInput.value = '';
             userInput.style.height = 'auto';
-            removeImageBtn.click();
-            sendBtn.disabled = true;
+            clearSelectedImage();
+            updateSendButtonState();
             hideError();
 
-            appendMessageElement('user', msgToDisplay, imgDataUrl);
-            await saveMessageToCloud('user', msgToDisplay, imgDataUrl);
+            try {
+                appendMessageElement('user', msgToDisplay, imgDataUrl);
+                await saveMessageToCloud('user', msgToDisplay);
 
-            appendMessageElement('model', '', null, true);
-
-            await fetchAIResponse(msgToDisplay, imgB64, imgMime);
+                appendMessageElement('model', '', null, true);
+                await fetchAIResponse(msgToDisplay, imgB64, imgMime);
+            } finally {
+                isSending = false;
+                updateSendButtonState();
+            }
         });
-
     </script>
 </body>
 </html>
