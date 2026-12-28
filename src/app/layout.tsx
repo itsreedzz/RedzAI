@@ -16,9 +16,6 @@ const jetbrainsMono = JetBrains_Mono({
 export const metadata: Metadata = {
   title: 'RedzAI — Asisten AI Multimodal',
   description: 'Chatbot AI modern bergaya santai dengan dukungan gambar, kode, dan LaTeX.',
-  icons: {
-    icon: '/RedzAI.png',
-  },
 };
 
 export const viewport: Viewport = {
