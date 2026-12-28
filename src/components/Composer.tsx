@@ -65,16 +65,17 @@ export default function Composer({
   };
 
   const canSend = !sending && (value.trim().length > 0 || image !== null);
+  const showCounter = value.length > 3500;
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 pb-4 pt-2">
+    <div className="mx-auto w-full max-w-3xl px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-1.5 sm:px-4 sm:pb-4 sm:pt-2">
       {image && (
-        <div className="mb-2.5 inline-flex items-start rounded-xl border border-[#2a2a31] bg-[#141418] p-1.5">
+        <div className="mb-2 inline-flex items-start rounded-xl border border-white/[0.1] bg-[#141418] p-1.5 sm:mb-2.5">
           <div className="relative">
             <img
               src={image.dataUrl}
               alt="Preview unggahan"
-              className="h-16 w-16 rounded-lg object-cover"
+              className="h-14 w-14 rounded-lg object-cover sm:h-16 sm:w-16"
             />
             <button
               type="button"
@@ -102,16 +103,16 @@ export default function Composer({
 
       <form
         onSubmit={handleFormSubmit}
-        className="relative flex items-end gap-2 rounded-2xl border border-[#26262e] bg-[#131317] p-2 shadow-lg transition-colors focus-within:border-[#ff3b3b]/60"
+        className="relative flex items-end gap-1.5 rounded-2xl border border-white/[0.08] bg-[#131317]/95 p-1.5 shadow-lg backdrop-blur-md transition-colors focus-within:border-[#ff3b3b]/60 sm:gap-2 sm:p-2"
       >
         <button
           type="button"
           onClick={() => fileRef.current?.click()}
           disabled={sending}
           title="Unggah gambar (JPG/PNG/WebP)"
-          className="shrink-0 rounded-xl p-2.5 text-[#8b949e] transition-colors hover:bg-[#1e1e24] hover:text-white disabled:opacity-40"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[#8b949e] transition-colors hover:bg-white/[0.06] hover:text-white disabled:opacity-40 sm:h-10 sm:w-10"
         >
-          <ImagePlus className="h-5 w-5" />
+          <ImagePlus className="h-[18px] w-[18px] sm:h-5 sm:w-5" />
         </button>
 
         <textarea
@@ -122,24 +123,28 @@ export default function Composer({
           onChange={(e) => onChange(e.target.value)}
           onPaste={handlePaste}
           onKeyDown={handleKeyDown}
-          placeholder="Ketik pesan lo, atau paste gambar (Ctrl+V)..."
-          className="max-h-40 min-h-[42px] w-full resize-none bg-transparent py-2.5 text-[0.95rem] text-white placeholder-[#666672] focus:outline-none"
+          placeholder="Ketik pesan lo..."
+          className="max-h-40 min-h-[36px] w-full resize-none bg-transparent py-1.5 text-base leading-6 text-white placeholder-[#666672] focus:outline-none sm:min-h-[40px] sm:py-2 sm:text-[0.95rem]"
         />
 
         <button
           type="submit"
           disabled={!canSend}
           aria-label="Kirim pesan"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#ff3b3b] text-white transition-colors hover:bg-[#e02e2e] disabled:cursor-not-allowed disabled:bg-[#23232a] disabled:text-[#666672]"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#ff3b3b] text-white transition-colors hover:bg-[#e02e2e] disabled:cursor-not-allowed disabled:bg-[#23232a] disabled:text-[#666672] sm:h-10 sm:w-10"
         >
           {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
         </button>
       </form>
 
-      <div className="mt-2 flex items-center justify-between px-1 text-[10px] text-[#6e7681]">
+      <div
+        className={`mt-1.5 flex items-center gap-2 px-1 text-[10px] text-[#6e7681] sm:mt-2 sm:justify-between ${
+          showCounter ? 'justify-between text-left' : 'justify-center text-center sm:text-left'
+        }`}
+      >
         <span>RedzAI dapat membuat kesalahan. Cek ulang informasi penting.</span>
-        {value.length > 3500 && (
-          <span className={value.length >= MAX_CHARS ? 'text-[#ff5c5c]' : ''}>
+        {showCounter && (
+          <span className={`shrink-0 whitespace-nowrap ${value.length >= MAX_CHARS ? 'text-[#ff5c5c]' : ''}`}>
             {value.length}/{MAX_CHARS}
           </span>
         )}

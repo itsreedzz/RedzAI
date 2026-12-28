@@ -511,16 +511,16 @@ export default function ChatWorkspace() {
         onLogout={handleLogout}
       />
 
-      <main className="flex min-w-0 flex-1 flex-col">
-        {/* Topbar */}
-        <header className="flex h-14 shrink-0 items-center justify-between border-b border-[#1b1b21] bg-[#0a0a0c]/90 px-4 backdrop-blur-md">
-          <div className="flex items-center gap-2">
+      <main className="relative flex min-w-0 flex-1 flex-col bg-[#0a0a0c]">
+        {/* Sticky Glassmorphism Header (RedzAI) */}
+        <header className="absolute inset-x-0 top-0 z-20 flex min-h-14 items-center justify-between border-b border-white/[0.08] bg-[#0a0a0c]/55 px-3 pt-[env(safe-area-inset-top)] shadow-[0_8px_32px_rgba(0,0,0,0.35)] backdrop-blur-xl backdrop-saturate-150 sm:px-4">
+          <div className="relative z-10 flex items-center gap-2">
             {!desktopSidebarOpen && (
               <button
                 type="button"
                 onClick={() => setDesktopSidebarOpen(true)}
                 title="Buka sidebar"
-                className="hidden rounded-lg p-2 text-[#8b949e] transition-colors hover:bg-[#17171c] hover:text-white md:inline-flex"
+                className="hidden rounded-lg p-2 text-[#8b949e] transition-colors hover:bg-white/[0.06] hover:text-white md:inline-flex"
               >
                 <PanelLeftOpen className="h-4 w-4" />
               </button>
@@ -529,48 +529,60 @@ export default function ChatWorkspace() {
               type="button"
               onClick={() => setMobileSidebarOpen(true)}
               title="Buka menu"
-              className="inline-flex rounded-lg p-2 text-[#8b949e] transition-colors hover:bg-[#17171c] hover:text-white md:hidden"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-[#a1a1aa] transition-colors hover:bg-white/[0.06] hover:text-white md:hidden"
             >
               <Menu className="h-5 w-5" />
             </button>
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#24242b] bg-[#121216] px-3 py-1">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#ff3b3b]" />
-              <span className="text-xs font-medium text-[#e6edf3]">RedzAI</span>
-              <span className="text-[10px] text-[#6e7681]">v2.0</span>
+
+            {/* Brand pill di desktop */}
+            <div className="hidden items-center gap-2 rounded-full border border-white/[0.1] bg-white/[0.05] px-3.5 py-1.5 backdrop-blur-md md:inline-flex">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#ff3b3b] shadow-[0_0_8px_#ff3b3b]" />
+              <span className="text-xs font-semibold tracking-wide text-white">RedzAI</span>
             </div>
           </div>
 
-          {authReady && !user && (
-            <button
-              type="button"
-              onClick={() => setAuthModalOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#ff3b3b] px-3.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#e02e2e]"
-            >
-              <LogIn className="h-3.5 w-3.5" /> Masuk
-            </button>
-          )}
+          {/* Brand pill rata tengah di mobile */}
+          <div className="pointer-events-none absolute left-1/2 -translate-x-1/2 md:hidden">
+            <div className="inline-flex items-center gap-2 rounded-full border border-white/[0.1] bg-white/[0.05] px-3.5 py-1.5 shadow-[0_2px_12px_rgba(0,0,0,0.25)] backdrop-blur-md">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#ff3b3b] shadow-[0_0_8px_#ff3b3b]" />
+              <span className="text-xs font-semibold tracking-wide text-white">RedzAI</span>
+            </div>
+          </div>
+
+          <div className="relative z-10 flex items-center">
+            {authReady && !user && (
+              <button
+                type="button"
+                onClick={() => setAuthModalOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#ff3b3b] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#e02e2e] sm:px-3.5"
+              >
+                <LogIn className="h-3.5 w-3.5" /> Masuk
+              </button>
+            )}
+          </div>
         </header>
 
-        {/* Scrollable Chat Viewport */}
-        <div className="flex-1 overflow-y-auto px-4 py-6">
+        {/* Scrollable Chat Viewport (melintas di belakang header glassmorphism) */}
+        <div className="flex-1 overflow-y-auto px-4 pb-6 pt-[calc(3.5rem+env(safe-area-inset-top)+0.75rem)] sm:px-6 sm:pt-20">
           {messages.length === 0 ? (
-            <div className="mx-auto flex h-full max-w-2xl flex-col items-center justify-center py-8">
-              <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full border border-[#ff3b3b]/40 bg-[#141418] p-1 shadow-[0_0_40px_rgba(255,59,59,0.18)]">
+            <div className="mx-auto flex min-h-full max-w-2xl flex-col items-center justify-center py-4 sm:py-8">
+              <div className="mb-3.5 flex h-14 w-14 items-center justify-center rounded-full border border-[#ff3b3b]/40 bg-[#141418] p-1 shadow-[0_0_40px_rgba(255,59,59,0.18)] sm:mb-4 sm:h-16 sm:w-16">
                 <img src="/RedzAI.png" alt="RedzAI" className="h-full w-full rounded-full object-cover" />
               </div>
 
-              <div className="mb-1.5 inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-widest text-[#ff5c5c]">
+              <div className="mb-1.5 inline-flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-widest text-[#ff5c5c] sm:text-[11px]">
                 <Sparkles className="h-3 w-3" /> Asisten AI Lo
               </div>
 
-              <h1 className="text-center text-2xl font-bold tracking-tight text-white sm:text-3xl">
+              <h1 className="px-2 text-center text-[22px] font-bold leading-tight tracking-tight text-white sm:text-3xl">
                 Halo @{getDisplayName(user)}, mau bahas apa hari ini?
               </h1>
-              <p className="mt-2 max-w-md text-center text-sm text-[#8b949e]">
+              <p className="mt-2 max-w-xs text-center text-[13px] leading-relaxed text-[#8b949e] sm:max-w-md sm:text-sm">
                 Tanya soal hitungan, debug kode, ringkas materi, atau langsung paste gambar ke kolom chat.
               </p>
 
-              <div className="mt-8 grid w-full grid-cols-1 gap-3 sm:grid-cols-2">
+              {/* Mobile: 2x2 ringkas & lega | Desktop: 2x2 lengkap dengan preview */}
+              <div className="mt-7 grid w-full grid-cols-2 gap-2.5 sm:mt-8 sm:gap-3">
                 {PROMPT_STARTERS.map((item) => {
                   const Icon = item.icon;
                   return (
@@ -578,11 +590,13 @@ export default function ChatWorkspace() {
                       key={item.title}
                       type="button"
                       onClick={() => void sendPrompt(item.prompt, null)}
-                      className="group flex flex-col items-start gap-2 rounded-2xl border border-[#23232a] bg-[#111114] p-4 text-left transition-all hover:border-[#ff3b3b]/50 hover:bg-[#16161b]"
+                      className="group flex min-h-[84px] flex-col items-start justify-between gap-2 rounded-2xl border border-[#23232a] bg-[#111114]/90 p-3.5 text-left transition-all hover:border-[#ff3b3b]/50 hover:bg-[#16161b] active:scale-[0.98] sm:min-h-0 sm:justify-start sm:p-4"
                     >
                       <Icon className="h-4 w-4 text-[#ff3b3b] transition-transform group-hover:scale-110" />
-                      <span className="text-sm font-semibold text-white">{item.title}</span>
-                      <span className="line-clamp-2 text-xs text-[#8b949e]">
+                      <span className="text-[13px] font-medium leading-snug text-[#e6edf3] sm:text-sm sm:font-semibold sm:text-white">
+                        {item.title}
+                      </span>
+                      <span className="hidden text-xs text-[#8b949e] sm:line-clamp-2">
                         {item.preview ?? item.prompt}
                       </span>
                     </button>
@@ -591,7 +605,7 @@ export default function ChatWorkspace() {
               </div>
             </div>
           ) : (
-            <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+            <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 sm:gap-6">
               {messages.map((msg, idx) => (
                 <MessageBubble
                   key={msg.id}
