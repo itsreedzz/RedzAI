@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getRequestId, logEvent } from '@/lib/logger';
 import { z } from 'zod';
 
 export const runtime = 'nodejs';
@@ -54,11 +55,15 @@ function getAllowedOrigins(): Set<string> {
   return origins;
 }
 
-function buildCorsHeaders(origin: string | null): Record<string, string> {
+function buildCorsHeaders(origin: string | null, requestId?: string): Record<string, string> {
   const headers: Record<string, string> = {
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Request-Id',
+    'Access-Control-Expose-Headers': 'X-Request-Id',
   };
+  if (requestId) {
+    headers['X-Request-Id'] = requestId;
+  }
   if (origin && getAllowedOrigins().has(origin)) {
     headers['Access-Control-Allow-Origin'] = origin;
     headers['Vary'] = 'Origin';
@@ -90,25 +95,40 @@ function extractChunkText(rawLine: string): { text?: string; error?: string } | 
 }
 
 export async function OPTIONS(req: NextRequest) {
+  const requestId = getRequestId(req);
   const origin = req.headers.get('origin');
+  const cors = buildCorsHeaders(origin, requestId);
   if (origin && !getAllowedOrigins().has(origin)) {
-    return NextResponse.json({ error: 'Origin tidak diizinkan.' }, { status: 403 });
+    return NextResponse.json({ error: 'Origin tidak diizinkan.' }, { status: 403, headers: cors });
   }
-  return new NextResponse(null, { status: 204, headers: buildCorsHeaders(origin) });
+  return new NextResponse(null, { status: 204, headers: cors });
 }
 
 export async function POST(req: NextRequest) {
+  const requestId = getRequestId(req);
+  const startedAt = Date.now();
   const origin = req.headers.get('origin');
-  const cors = buildCorsHeaders(origin);
+  const cors = buildCorsHeaders(origin, requestId);
 
   if (origin && !getAllowedOrigins().has(origin)) {
+    logEvent('warn', {
+      event: 'chat.origin_blocked',
+      requestId,
+      hasOrigin: Boolean(origin),
+    });
     return NextResponse.json({ error: 'Origin tidak diizinkan.' }, { status: 403, headers: cors });
   }
 
   const apiKey = process.env.GEMINI_API_KEY;
   const verifyKey = process.env.FIREBASE_VERIFY_KEY;
   if (!apiKey || !verifyKey) {
-    console.error('Missing GEMINI_API_KEY or FIREBASE_VERIFY_KEY');
+    logEvent('error', {
+      event: 'chat.config_missing',
+      requestId,
+      durationMs: Date.now() - startedAt,
+      hasGeminiKey: Boolean(apiKey),
+      hasVerifyKey: Boolean(verifyKey),
+    });
     return NextResponse.json(
       { error: 'Konfigurasi server belum lengkap.' },
       { status: 500, headers: cors }
@@ -119,6 +139,11 @@ export async function POST(req: NextRequest) {
   const authHeader = req.headers.get('authorization') ?? '';
   const idToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
   if (!idToken) {
+    logEvent('warn', {
+      event: 'chat.auth_missing',
+      requestId,
+      durationMs: Date.now() - startedAt,
+    });
     return NextResponse.json(
       { error: 'Silakan login terlebih dahulu.' },
       { status: 401, headers: cors }
@@ -138,6 +163,12 @@ export async function POST(req: NextRequest) {
     );
 
     if (!verifyRes.ok) {
+      logEvent('warn', {
+        event: 'chat.auth_invalid',
+        requestId,
+        status: verifyRes.status,
+        durationMs: Date.now() - startedAt,
+      });
       return NextResponse.json(
         { error: 'Sesi login tidak valid atau sudah berakhir.' },
         { status: 401, headers: cors }
@@ -147,6 +178,12 @@ export async function POST(req: NextRequest) {
     const verifyData = await verifyRes.json();
     const user = verifyData.users?.[0];
     if (!user || user.disabled || !user.email) {
+      logEvent('warn', {
+        event: 'chat.auth_forbidden',
+        requestId,
+        disabled: Boolean(user?.disabled),
+        durationMs: Date.now() - startedAt,
+      });
       return NextResponse.json(
         { error: 'Gunakan akun terdaftar yang aktif untuk memakai chat.' },
         { status: 403, headers: cors }
@@ -156,7 +193,12 @@ export async function POST(req: NextRequest) {
     const rawName: string = user.displayName || user.email.split('@')[0] || 'Sobat';
     safeName = rawName.replace(/[^a-zA-Z0-9._-]/g, '').slice(0, 30) || 'Sobat';
   } catch (err) {
-    console.error('Auth verify error:', err);
+    logEvent('error', {
+      event: 'chat.auth_verify_error',
+      requestId,
+      durationMs: Date.now() - startedAt,
+      errorName: err instanceof Error ? err.name : 'UnknownError',
+    });
     return NextResponse.json(
       { error: 'Gagal memverifikasi sesi.' },
       { status: 500, headers: cors }
@@ -168,11 +210,21 @@ export async function POST(req: NextRequest) {
   try {
     rawBody = await req.json();
   } catch {
+    logEvent('warn', {
+      event: 'chat.invalid_json',
+      requestId,
+      durationMs: Date.now() - startedAt,
+    });
     return NextResponse.json({ error: 'Format JSON tidak valid.' }, { status: 400, headers: cors });
   }
 
   const parsed = requestSchema.safeParse(rawBody);
   if (!parsed.success) {
+    logEvent('warn', {
+      event: 'chat.invalid_payload',
+      requestId,
+      durationMs: Date.now() - startedAt,
+    });
     return NextResponse.json(
       { error: 'Payload tidak valid atau melebihi batas ukuran.' },
       { status: 400, headers: cors }
@@ -181,6 +233,11 @@ export async function POST(req: NextRequest) {
 
   const { message, history, image } = parsed.data;
   if (!message && !image) {
+    logEvent('warn', {
+      event: 'chat.empty_input',
+      requestId,
+      durationMs: Date.now() - startedAt,
+    });
     return NextResponse.json(
       { error: 'Pesan atau gambar wajib diisi.' },
       { status: 400, headers: cors }
@@ -240,6 +297,11 @@ export async function POST(req: NextRequest) {
 
   if (req.signal.aborted) {
     req.signal.removeEventListener('abort', handleClientAbort);
+    logEvent('info', {
+      event: 'chat.client_aborted_early',
+      requestId,
+      durationMs: Date.now() - startedAt,
+    });
     return new NextResponse(null, { status: 499, headers: cors });
   }
 
@@ -257,10 +319,20 @@ export async function POST(req: NextRequest) {
     });
   } catch (err) {
     req.signal.removeEventListener('abort', handleClientAbort);
-    if ((err as Error).name === 'AbortError') {
+    if (err instanceof Error && err.name === 'AbortError') {
+      logEvent('info', {
+        event: 'chat.client_aborted',
+        requestId,
+        durationMs: Date.now() - startedAt,
+      });
       return new NextResponse(null, { status: 499, headers: cors });
     }
-    console.error('Gemini fetch error:', err);
+    logEvent('error', {
+      event: 'chat.upstream_fetch_error',
+      requestId,
+      durationMs: Date.now() - startedAt,
+      errorName: err instanceof Error ? err.name : 'UnknownError',
+    });
     return NextResponse.json(
       { error: 'Gagal menghubungi server AI.' },
       { status: 500, headers: cors }
@@ -270,18 +342,35 @@ export async function POST(req: NextRequest) {
   if (!upstreamRes.ok) {
     req.signal.removeEventListener('abort', handleClientAbort);
     if (upstreamRes.status === 429) {
+      logEvent('warn', {
+        event: 'chat.upstream_rate_limited',
+        requestId,
+        status: 429,
+        durationMs: Date.now() - startedAt,
+      });
       return NextResponse.json(
         { error: 'Server AI sedang sibuk, coba sebentar lagi.' },
         { status: 429, headers: cors }
       );
     }
     if (upstreamRes.status === 400) {
+      logEvent('warn', {
+        event: 'chat.upstream_bad_request',
+        requestId,
+        status: 400,
+        durationMs: Date.now() - startedAt,
+      });
       return NextResponse.json(
         { error: 'Permintaan tidak dapat diproses oleh AI.' },
         { status: 400, headers: cors }
       );
     }
-    console.error(`HTTP error dari Gemini: ${upstreamRes.status}`);
+    logEvent('error', {
+      event: 'chat.upstream_http_error',
+      requestId,
+      status: upstreamRes.status,
+      durationMs: Date.now() - startedAt,
+    });
     return NextResponse.json(
       { error: 'Gagal menghubungi server AI.' },
       { status: 502, headers: cors }
@@ -290,20 +379,54 @@ export async function POST(req: NextRequest) {
 
   if (!upstreamRes.body) {
     req.signal.removeEventListener('abort', handleClientAbort);
+    logEvent('error', {
+      event: 'chat.upstream_empty_body',
+      requestId,
+      durationMs: Date.now() - startedAt,
+    });
     return NextResponse.json(
       { error: 'Server AI tidak mengembalikan stream.' },
       { status: 502, headers: cors }
     );
   }
 
+  logEvent('info', {
+    event: 'chat.stream_started',
+    requestId,
+    model,
+    durationMs: Date.now() - startedAt,
+    hasImage: Boolean(image),
+    historyCount: history.length,
+  });
+
   const encoder = new TextEncoder();
   const decoder = new TextDecoder();
   const upstreamReader = upstreamRes.body.getReader();
+
+  let chunkCount = 0;
+  let totalChars = 0;
+  let loggedEnd = false;
+
+  const logStreamEnd = (outcome: 'completed' | 'aborted' | 'empty' | 'error') => {
+    if (loggedEnd) return;
+    loggedEnd = true;
+    const level = outcome === 'error' ? 'error' : outcome === 'empty' ? 'warn' : 'info';
+    logEvent(level, {
+      event: 'chat.stream_finished',
+      requestId,
+      outcome,
+      durationMs: Date.now() - startedAt,
+      chunkCount,
+      totalChars,
+      hasImage: Boolean(image),
+    });
+  };
 
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
       let buffer = '';
       let emittedText = false;
+      let hasUpstreamError = false;
       let closed = false;
 
       const safeEnqueue = (data: string) => {
@@ -317,11 +440,19 @@ export async function POST(req: NextRequest) {
           const event = extractChunkText(rawLine);
           if (!event) return;
           if (event.error) {
+            hasUpstreamError = true;
+            logEvent('error', {
+              event: 'chat.upstream_stream_error',
+              requestId,
+              durationMs: Date.now() - startedAt,
+            });
             safeEnqueue(`data: ${JSON.stringify({ error: event.error })}\n\n`);
             return;
           }
           if (event.text) {
             emittedText = true;
+            chunkCount += 1;
+            totalChars += event.text.length;
             safeEnqueue(`data: ${JSON.stringify({ text: event.text })}\n\n`);
           }
         } catch {
@@ -348,17 +479,33 @@ export async function POST(req: NextRequest) {
           processLine(buffer);
         }
 
-        if (!emittedText && !upstreamController.signal.aborted) {
+        if (upstreamController.signal.aborted) {
+          logStreamEnd('aborted');
+        } else if (hasUpstreamError) {
+          logStreamEnd('error');
+        } else if (!emittedText) {
           safeEnqueue(
             `data: ${JSON.stringify({ error: 'AI tidak mengembalikan jawaban. Coba ubah pertanyaan lo.' })}\n\n`
           );
+          logStreamEnd('empty');
+        } else {
+          logStreamEnd('completed');
         }
 
         safeEnqueue('data: [DONE]\n\n');
       } catch (err) {
-        if ((err as Error).name !== 'AbortError' && !upstreamController.signal.aborted) {
-          console.error('Stream error:', err);
+        const isAbort = err instanceof Error && err.name === 'AbortError';
+        if (!isAbort && !upstreamController.signal.aborted) {
+          logEvent('error', {
+            event: 'chat.stream_error',
+            requestId,
+            durationMs: Date.now() - startedAt,
+            errorName: err instanceof Error ? err.name : 'UnknownError',
+          });
+          logStreamEnd('error');
           safeEnqueue(`data: ${JSON.stringify({ error: 'Koneksi stream terputus.' })}\n\n`);
+        } else {
+          logStreamEnd('aborted');
         }
       } finally {
         closed = true;
@@ -372,6 +519,7 @@ export async function POST(req: NextRequest) {
       }
     },
     async cancel() {
+      logStreamEnd('aborted');
       upstreamController.abort();
       req.signal.removeEventListener('abort', handleClientAbort);
       await upstreamReader.cancel().catch(() => {});
