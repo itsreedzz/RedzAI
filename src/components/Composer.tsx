@@ -7,7 +7,7 @@ import {
   type FormEvent,
   type KeyboardEvent,
 } from 'react';
-import { ImagePlus, Loader2, Send, X } from 'lucide-react';
+import { ImagePlus, Send, Square, X } from 'lucide-react';
 import type { ProcessedImage } from '@/lib/image';
 
 interface ComposerProps {
@@ -18,6 +18,7 @@ interface ComposerProps {
   onPickFile: (file: File) => void;
   onClearImage: () => void;
   onSubmit: () => void;
+  onStop?: () => void;
 }
 
 const MAX_CHARS = 4000;
@@ -30,6 +31,7 @@ export default function Composer({
   onPickFile,
   onClearImage,
   onSubmit,
+  onStop,
 }: ComposerProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -127,14 +129,26 @@ export default function Composer({
           className="max-h-40 min-h-[36px] w-full resize-none bg-transparent py-1.5 text-base leading-6 text-white placeholder-[#666672] focus:outline-none sm:min-h-[40px] sm:py-2 sm:text-[0.95rem]"
         />
 
-        <button
-          type="submit"
-          disabled={!canSend}
-          aria-label="Kirim pesan"
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#ff3b3b] text-white transition-colors hover:bg-[#e02e2e] disabled:cursor-not-allowed disabled:bg-[#23232a] disabled:text-[#666672] sm:h-10 sm:w-10"
-        >
-          {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-        </button>
+        {sending ? (
+          <button
+            type="button"
+            onClick={onStop}
+            aria-label="Hentikan jawaban"
+            title="Hentikan jawaban"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/10 text-white transition-colors hover:bg-[#ff3b3b] sm:h-10 sm:w-10"
+          >
+            <Square className="h-3.5 w-3.5 fill-current" />
+          </button>
+        ) : (
+          <button
+            type="submit"
+            disabled={!canSend}
+            aria-label="Kirim pesan"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#ff3b3b] text-white transition-colors hover:bg-[#e02e2e] disabled:cursor-not-allowed disabled:bg-[#23232a] disabled:text-[#666672] sm:h-10 sm:w-10"
+          >
+            <Send className="h-4 w-4" />
+          </button>
+        )}
       </form>
 
       <div

@@ -71,6 +71,14 @@ function getDisplayName(user: User | null): string {
   return user.email ? user.email.split('@')[0] : 'Sobat';
 }
 
+function isAbortError(err: unknown, signal?: AbortSignal): boolean {
+  if (signal?.aborted) return true;
+  if (typeof err === 'object' && err !== null && 'name' in err) {
+    return (err as { name: unknown }).name === 'AbortError';
+  }
+  return false;
+}
+
 async function saveConversationDoc(
   uid: string,
   convId: string | null,
@@ -118,6 +126,12 @@ export default function ChatWorkspace() {
   const dragCounterRef = useRef(0);
   const endRef = useRef<HTMLDivElement>(null);
   const errorTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  const activeSessionRef = useRef(0);
+
+  const handleStop = useCallback(() => {
+    abortRef.current?.abort();
+  }, []);
 
   const showError = useCallback((msg: string) => {
     setError(msg);
@@ -170,6 +184,10 @@ export default function ChatWorkspace() {
           setAuthModalOpen(false);
           await loadConversations(nextUser.uid);
         } else {
+          activeSessionRef.current += 1;
+          abortRef.current?.abort();
+          abortRef.current = null;
+          setSending(false);
           setConversations([]);
           setActiveConvId(null);
           setMessages([]);
@@ -187,13 +205,14 @@ export default function ChatWorkspace() {
 
     return () => {
       active = false;
+      abortRef.current?.abort();
       unsubscribe?.();
       if (errorTimerRef.current) clearTimeout(errorTimerRef.current);
     };
   }, [loadConversations, showError]);
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: 'smooth' });
+    endRef.current?.scrollIntoView({ behavior: sending ? 'auto' : 'smooth' });
   }, [messages, sending]);
 
   const handlePickFile = async (file: File) => {
@@ -206,6 +225,10 @@ export default function ChatWorkspace() {
   };
 
   const handleNewChat = () => {
+    activeSessionRef.current += 1;
+    abortRef.current?.abort();
+    abortRef.current = null;
+    setSending(false);
     setActiveConvId(null);
     setMessages([]);
     setInput('');
@@ -214,6 +237,10 @@ export default function ChatWorkspace() {
   };
 
   const handleSelectConversation = (id: string) => {
+    activeSessionRef.current += 1;
+    abortRef.current?.abort();
+    abortRef.current = null;
+    setSending(false);
     const conv = conversations.find((c) => c.id === id);
     if (!conv) return;
     setActiveConvId(conv.id);
@@ -225,7 +252,8 @@ export default function ChatWorkspace() {
     uid: string,
     convId: string | null,
     stored: StoredMessage[],
-    titleFallback: string
+    titleFallback: string,
+    sessionId: number
   ): Promise<string> => {
     const saved = await saveConversationDoc(uid, convId, stored, titleFallback);
 
@@ -235,7 +263,9 @@ export default function ChatWorkspace() {
         { id: saved.id, title, messages: stored, updatedAt: saved.updatedAt },
         ...prev,
       ]);
-      setActiveConvId(saved.id);
+      if (sessionId === activeSessionRef.current) {
+        setActiveConvId(saved.id);
+      }
       return saved.id;
     }
 
@@ -252,30 +282,97 @@ export default function ChatWorkspace() {
     return saved.id;
   };
 
-  const callChatApi = async (
+  const upsertModelMessage = (modelMsgId: string, fullText: string, sessionId: number) => {
+    if (sessionId !== activeSessionRef.current) return;
+    setMessages((prev) => {
+      const exists = prev.some((m) => m.id === modelMsgId);
+      if (!exists) {
+        return [...prev, { id: modelMsgId, role: 'model', text: fullText }];
+      }
+      return prev.map((m) => (m.id === modelMsgId ? { ...m, text: fullText } : m));
+    });
+  };
+
+  const callChatApiStream = async (
     activeUser: User,
     text: string,
     history: StoredMessage[],
-    image: ImagePayload | null
-  ): Promise<string> => {
-    const idToken = await activeUser.getIdToken();
-    const res = await fetch('/api/chat', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${idToken}`,
-      },
-      body: JSON.stringify({ message: text, history: history.slice(-20), image }),
-    });
+    image: ImagePayload | null,
+    signal: AbortSignal,
+    onChunk: (fullText: string) => void
+  ): Promise<{ text: string; aborted: boolean }> => {
+    let reader: ReadableStreamDefaultReader<Uint8Array> | null = null;
+    let fullText = '';
 
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      throw new Error(typeof data.error === 'string' ? data.error : `HTTP ${res.status}`);
+    try {
+      const idToken = await activeUser.getIdToken();
+      if (signal.aborted) {
+        return { text: '', aborted: true };
+      }
+
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`,
+        },
+        body: JSON.stringify({ message: text, history: history.slice(-20), image }),
+        signal,
+      });
+
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(typeof data.error === 'string' ? data.error : `HTTP ${res.status}`);
+      }
+      if (!res.body) {
+        throw new Error('Browser tidak mendukung streaming response.');
+      }
+
+      reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+
+      const handleLine = (rawLine: string) => {
+        const line = rawLine.replace(/\r$/, '');
+        if (!line.startsWith('data:')) return;
+
+        const payload = line.slice(5).trim();
+        if (!payload || payload === '[DONE]') return;
+
+        const parsed = JSON.parse(payload) as { text?: string; error?: string };
+        if (parsed.error) throw new Error(parsed.error);
+        if (typeof parsed.text === 'string' && parsed.text.length > 0) {
+          fullText += parsed.text;
+          if (!signal.aborted) onChunk(fullText);
+        }
+      };
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\n');
+        buffer = lines.pop() ?? '';
+
+        for (const rawLine of lines) {
+          handleLine(rawLine);
+        }
+      }
+
+      if (buffer.trim()) {
+        handleLine(buffer);
+      }
+
+      return { text: fullText, aborted: false };
+    } catch (err) {
+      if (isAbortError(err, signal)) {
+        return { text: fullText, aborted: true };
+      }
+      throw err;
+    } finally {
+      reader?.releaseLock();
     }
-    if (typeof data.text !== 'string' || !data.text.trim()) {
-      throw new Error('Jawaban AI kosong.');
-    }
-    return data.text;
   };
 
   const sendPrompt = async (
@@ -306,6 +403,11 @@ export default function ChatWorkspace() {
     };
 
     const nextMessages = [...messages, userMsg];
+    const modelMsgId = makeId();
+    const sessionId = activeSessionRef.current;
+    const controller = new AbortController();
+    abortRef.current = controller;
+
     setMessages(nextMessages);
     setInput('');
     setSelectedImage(null);
@@ -315,24 +417,40 @@ export default function ChatWorkspace() {
     let convId = activeConvId;
     try {
       const storedAfterUser = nextMessages.map((m) => ({ role: m.role, text: m.text }));
-      convId = await persistConversation(user.uid, convId, storedAfterUser, displayText);
+      convId = await persistConversation(user.uid, convId, storedAfterUser, displayText, sessionId);
 
-      const aiText = await callChatApi(user, displayText, historyBefore, rawImage ?? null);
-      const modelMsg: ChatMessage = { id: makeId(), role: 'model', text: aiText };
-      const finalMessages = [...nextMessages, modelMsg];
-      setMessages(finalMessages);
+      if (controller.signal.aborted || sessionId !== activeSessionRef.current) return;
 
-      await persistConversation(
-        user.uid,
-        convId,
-        finalMessages.map((m) => ({ role: m.role, text: m.text })),
-        displayText
+      const result = await callChatApiStream(
+        user,
+        displayText,
+        historyBefore,
+        rawImage ?? null,
+        controller.signal,
+        (fullText) => upsertModelMessage(modelMsgId, fullText, sessionId)
       );
+
+      if (result.text.trim() && sessionId === activeSessionRef.current) {
+        const finalMessages = [...nextMessages, { id: modelMsgId, role: 'model' as const, text: result.text }];
+        setMessages(finalMessages);
+        await persistConversation(
+          user.uid,
+          convId,
+          finalMessages.map((m) => ({ role: m.role, text: m.text })),
+          displayText,
+          sessionId
+        );
+      }
     } catch (err) {
-      console.error('Send error:', err);
-      showError((err as Error).message || 'Gagal menghubungi RedzAI.');
+      if (sessionId === activeSessionRef.current && !isAbortError(err, controller.signal)) {
+        console.error('Send error:', err);
+        showError((err as Error).message || 'Gagal menghubungi RedzAI.');
+      }
     } finally {
-      setSending(false);
+      if (abortRef.current === controller) {
+        abortRef.current = null;
+        setSending(false);
+      }
     }
   };
 
@@ -348,6 +466,10 @@ export default function ChatWorkspace() {
       text: newText,
     };
     const nextMessages = [...baseMessages, updatedUserMsg];
+    const modelMsgId = makeId();
+    const sessionId = activeSessionRef.current;
+    const controller = new AbortController();
+    abortRef.current = controller;
 
     setMessages(nextMessages);
     setError(null);
@@ -356,28 +478,39 @@ export default function ChatWorkspace() {
     let convId = activeConvId;
     try {
       const storedAfterUser = nextMessages.map((m) => ({ role: m.role, text: m.text }));
-      convId = await persistConversation(user.uid, convId, storedAfterUser, newText);
+      convId = await persistConversation(user.uid, convId, storedAfterUser, newText, sessionId);
 
-      const aiText = await callChatApi(
+      if (controller.signal.aborted || sessionId !== activeSessionRef.current) return;
+
+      const result = await callChatApiStream(
         user,
         newText,
         baseMessages.map((m) => ({ role: m.role, text: m.text })),
-        target.rawImage ?? null
+        target.rawImage ?? null,
+        controller.signal,
+        (fullText) => upsertModelMessage(modelMsgId, fullText, sessionId)
       );
-      const modelMsg: ChatMessage = { id: makeId(), role: 'model', text: aiText };
-      const finalMessages = [...nextMessages, modelMsg];
-      setMessages(finalMessages);
 
-      await persistConversation(
-        user.uid,
-        convId,
-        finalMessages.map((m) => ({ role: m.role, text: m.text })),
-        newText
-      );
+      if (result.text.trim() && sessionId === activeSessionRef.current) {
+        const finalMessages = [...nextMessages, { id: modelMsgId, role: 'model' as const, text: result.text }];
+        setMessages(finalMessages);
+        await persistConversation(
+          user.uid,
+          convId,
+          finalMessages.map((m) => ({ role: m.role, text: m.text })),
+          newText,
+          sessionId
+        );
+      }
     } catch (err) {
-      showError((err as Error).message || 'Gagal mengirim ulang pesan.');
+      if (sessionId === activeSessionRef.current && !isAbortError(err, controller.signal)) {
+        showError((err as Error).message || 'Gagal mengirim ulang pesan.');
+      }
     } finally {
-      setSending(false);
+      if (abortRef.current === controller) {
+        abortRef.current = null;
+        setSending(false);
+      }
     }
   };
 
@@ -387,36 +520,56 @@ export default function ChatWorkspace() {
     const lastUser = messages[messages.length - 2];
     if (last.role !== 'model' || lastUser.role !== 'user') return;
 
+    const previousMessages = messages;
     const withoutLastAi = messages.slice(0, -1);
     const historyBeforeLastUser: StoredMessage[] = messages
       .slice(0, -2)
       .map((m) => ({ role: m.role, text: m.text }));
+
+    const modelMsgId = makeId();
+    const sessionId = activeSessionRef.current;
+    const controller = new AbortController();
+    abortRef.current = controller;
 
     setMessages(withoutLastAi);
     setError(null);
     setSending(true);
 
     try {
-      const aiText = await callChatApi(
+      const result = await callChatApiStream(
         user,
         lastUser.text,
         historyBeforeLastUser,
-        lastUser.rawImage ?? null
+        lastUser.rawImage ?? null,
+        controller.signal,
+        (fullText) => upsertModelMessage(modelMsgId, fullText, sessionId)
       );
-      const finalMessages = [...withoutLastAi, { id: makeId(), role: 'model' as const, text: aiText }];
-      setMessages(finalMessages);
 
-      await persistConversation(
-        user.uid,
-        activeConvId,
-        finalMessages.map((m) => ({ role: m.role, text: m.text })),
-        lastUser.text
-      );
+      if (sessionId !== activeSessionRef.current) return;
+
+      if (result.text.trim()) {
+        const finalMessages = [...withoutLastAi, { id: modelMsgId, role: 'model' as const, text: result.text }];
+        setMessages(finalMessages);
+        await persistConversation(
+          user.uid,
+          activeConvId,
+          finalMessages.map((m) => ({ role: m.role, text: m.text })),
+          lastUser.text,
+          sessionId
+        );
+      } else {
+        setMessages(previousMessages);
+      }
     } catch (err) {
-      setMessages(messages);
-      showError((err as Error).message || 'Gagal mengulangi jawaban.');
+      if (sessionId === activeSessionRef.current && !isAbortError(err, controller.signal)) {
+        setMessages(previousMessages);
+        showError((err as Error).message || 'Gagal mengulangi jawaban.');
+      }
     } finally {
-      setSending(false);
+      if (abortRef.current === controller) {
+        abortRef.current = null;
+        setSending(false);
+      }
     }
   };
 
@@ -622,7 +775,7 @@ export default function ChatWorkspace() {
                 />
               ))}
 
-              {sending && (
+              {sending && messages[messages.length - 1]?.role !== 'model' && (
                 <div className="flex items-start gap-3">
                   <img
                     src="/RedzAI.png"
@@ -669,6 +822,7 @@ export default function ChatWorkspace() {
           onPickFile={(file) => void handlePickFile(file)}
           onClearImage={() => setSelectedImage(null)}
           onSubmit={() => void sendPrompt(input)}
+          onStop={handleStop}
         />
       </main>
 

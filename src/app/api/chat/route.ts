@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
 const MAX_MESSAGE_LENGTH = 4000;
 const MAX_HISTORY_ITEMS = 20;
 const MAX_IMAGE_BASE64_LENGTH = 1_500_000;
@@ -29,6 +32,16 @@ const requestSchema = z.object({
     .optional(),
 });
 
+interface GeminiStreamChunk {
+  candidates?: Array<{
+    content?: {
+      parts?: Array<{ text?: string; thought?: boolean }>;
+    };
+    finishReason?: string;
+  }>;
+  error?: { message?: string };
+}
+
 function getAllowedOrigins(): Set<string> {
   const origins = new Set<string>(['https://redzai.vercel.app']);
   if (process.env.NODE_ENV !== 'production') {
@@ -41,7 +54,7 @@ function getAllowedOrigins(): Set<string> {
   return origins;
 }
 
-function buildCorsHeaders(origin: string | null): HeadersInit {
+function buildCorsHeaders(origin: string | null): Record<string, string> {
   const headers: Record<string, string> = {
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type, Authorization',
@@ -51,6 +64,29 @@ function buildCorsHeaders(origin: string | null): HeadersInit {
     headers['Vary'] = 'Origin';
   }
   return headers;
+}
+
+function extractChunkText(rawLine: string): { text?: string; error?: string } | null {
+  const line = rawLine.replace(/\r$/, '').trim();
+  if (!line.startsWith('data:')) return null;
+
+  const payload = line.slice(5).trim();
+  if (!payload || payload === '[DONE]') return null;
+
+  const parsed = JSON.parse(payload) as GeminiStreamChunk;
+  if (parsed.error?.message) {
+    return { error: 'AI gagal memproses permintaan saat streaming.' };
+  }
+
+  const parts = parsed.candidates?.[0]?.content?.parts;
+  if (!Array.isArray(parts)) return null;
+
+  const text = parts
+    .filter((p) => typeof p.text === 'string' && p.thought !== true)
+    .map((p) => p.text ?? '')
+    .join('');
+
+  return text ? { text } : null;
 }
 
 export async function OPTIONS(req: NextRequest) {
@@ -151,7 +187,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  // 3. Sanitasi & penggabungan turn berurutan agar role selalu bergantian rapi
+  // 3. Sanitasi & penggabungan turn berurutan
   type GeminiPart = { text: string } | { inlineData: { mimeType: string; data: string } };
   const contents: Array<{ role: 'user' | 'model'; parts: GeminiPart[] }> = [];
 
@@ -195,10 +231,21 @@ export async function POST(req: NextRequest) {
   };
 
   const model = process.env.GEMINI_MODEL || 'gemini-3-flash-preview';
-  const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+  const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`;
 
+  // Teruskan sinyal batal dari client (tombol Stop) ke request upstream Gemini
+  const upstreamController = new AbortController();
+  const handleClientAbort = () => upstreamController.abort();
+  req.signal.addEventListener('abort', handleClientAbort, { once: true });
+
+  if (req.signal.aborted) {
+    req.signal.removeEventListener('abort', handleClientAbort);
+    return new NextResponse(null, { status: 499, headers: cors });
+  }
+
+  let upstreamRes: Response;
   try {
-    const response = await fetch(apiUrl, {
+    upstreamRes = await fetch(apiUrl, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -206,39 +253,139 @@ export async function POST(req: NextRequest) {
       },
       body: JSON.stringify(geminiPayload),
       cache: 'no-store',
+      signal: upstreamController.signal,
     });
-
-    if (response.status === 429) {
-      return NextResponse.json(
-        { error: 'Server AI sedang sibuk, coba sebentar lagi.' },
-        { status: 429, headers: cors }
-      );
+  } catch (err) {
+    req.signal.removeEventListener('abort', handleClientAbort);
+    if ((err as Error).name === 'AbortError') {
+      return new NextResponse(null, { status: 499, headers: cors });
     }
-    if (response.status === 400) {
-      return NextResponse.json(
-        { error: 'Permintaan tidak dapat diproses oleh AI.' },
-        { status: 400, headers: cors }
-      );
-    }
-    if (!response.ok) {
-      throw new Error(`HTTP error dari Gemini: ${response.status}`);
-    }
-
-    const data = await response.json();
-    const text: string | undefined = data.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!text) {
-      return NextResponse.json(
-        { error: 'AI tidak mengembalikan jawaban. Coba ubah pertanyaan lo.' },
-        { status: 502, headers: cors }
-      );
-    }
-
-    return NextResponse.json({ text }, { status: 200, headers: cors });
-  } catch (error) {
-    console.error('Backend Error:', error);
+    console.error('Gemini fetch error:', err);
     return NextResponse.json(
       { error: 'Gagal menghubungi server AI.' },
       { status: 500, headers: cors }
     );
   }
+
+  if (!upstreamRes.ok) {
+    req.signal.removeEventListener('abort', handleClientAbort);
+    if (upstreamRes.status === 429) {
+      return NextResponse.json(
+        { error: 'Server AI sedang sibuk, coba sebentar lagi.' },
+        { status: 429, headers: cors }
+      );
+    }
+    if (upstreamRes.status === 400) {
+      return NextResponse.json(
+        { error: 'Permintaan tidak dapat diproses oleh AI.' },
+        { status: 400, headers: cors }
+      );
+    }
+    console.error(`HTTP error dari Gemini: ${upstreamRes.status}`);
+    return NextResponse.json(
+      { error: 'Gagal menghubungi server AI.' },
+      { status: 502, headers: cors }
+    );
+  }
+
+  if (!upstreamRes.body) {
+    req.signal.removeEventListener('abort', handleClientAbort);
+    return NextResponse.json(
+      { error: 'Server AI tidak mengembalikan stream.' },
+      { status: 502, headers: cors }
+    );
+  }
+
+  const encoder = new TextEncoder();
+  const decoder = new TextDecoder();
+  const upstreamReader = upstreamRes.body.getReader();
+
+  const stream = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      let buffer = '';
+      let emittedText = false;
+      let closed = false;
+
+      const safeEnqueue = (data: string) => {
+        if (!closed && !upstreamController.signal.aborted) {
+          controller.enqueue(encoder.encode(data));
+        }
+      };
+
+      const processLine = (rawLine: string) => {
+        try {
+          const event = extractChunkText(rawLine);
+          if (!event) return;
+          if (event.error) {
+            safeEnqueue(`data: ${JSON.stringify({ error: event.error })}\n\n`);
+            return;
+          }
+          if (event.text) {
+            emittedText = true;
+            safeEnqueue(`data: ${JSON.stringify({ text: event.text })}\n\n`);
+          }
+        } catch {
+          // Lewati baris parsial/non-JSON agar stream tidak putus
+        }
+      };
+
+      try {
+        while (true) {
+          const { value, done } = await upstreamReader.read();
+          if (done) break;
+
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split('\n');
+          buffer = lines.pop() ?? '';
+
+          for (const line of lines) {
+            processLine(line);
+          }
+        }
+
+        // Flush sisa buffer terakhir jika ada
+        if (buffer.trim()) {
+          processLine(buffer);
+        }
+
+        if (!emittedText && !upstreamController.signal.aborted) {
+          safeEnqueue(
+            `data: ${JSON.stringify({ error: 'AI tidak mengembalikan jawaban. Coba ubah pertanyaan lo.' })}\n\n`
+          );
+        }
+
+        safeEnqueue('data: [DONE]\n\n');
+      } catch (err) {
+        if ((err as Error).name !== 'AbortError' && !upstreamController.signal.aborted) {
+          console.error('Stream error:', err);
+          safeEnqueue(`data: ${JSON.stringify({ error: 'Koneksi stream terputus.' })}\n\n`);
+        }
+      } finally {
+        closed = true;
+        req.signal.removeEventListener('abort', handleClientAbort);
+        upstreamReader.releaseLock();
+        try {
+          controller.close();
+        } catch {
+          // Stream sudah ditutup/dibatalkan client
+        }
+      }
+    },
+    async cancel() {
+      upstreamController.abort();
+      req.signal.removeEventListener('abort', handleClientAbort);
+      await upstreamReader.cancel().catch(() => {});
+    },
+  });
+
+  return new NextResponse(stream, {
+    status: 200,
+    headers: {
+      ...cors,
+      'Content-Type': 'text/event-stream; charset=utf-8',
+      'Cache-Control': 'no-cache, no-transform',
+      Connection: 'keep-alive',
+      'X-Accel-Buffering': 'no',
+    },
+  });
 }
