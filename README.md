@@ -4,9 +4,9 @@
 
 # RedzAI
 
-**Multimodal AI chatbot web app built with Next.js, TypeScript, Firebase, and Google Gemini API.**
+**Multimodal AI chatbot web app (PWA) built with Next.js, TypeScript, Firebase, and Google Gemini API.**
 
-*Featuring LaTeX math rendering, image analysis, cloud-synced chat history, mobile-first glassmorphism UI, and a hardened Vercel serverless backend.*
+*Featuring real-time SSE streaming, LaTeX math rendering, image analysis, cloud-synced chat history, installable PWA UX, structured observability, and a hardened Vercel serverless backend.*
 
 <p>
   <a href="https://redzai.vercel.app">
@@ -25,9 +25,10 @@
   <img src="https://img.shields.io/badge/Firebase-111111?style=for-the-badge&logo=firebase&logoColor=FF3B3B" alt="Firebase" />
   <img src="https://img.shields.io/badge/Gemini_API-111111?style=for-the-badge&logo=googlegemini&logoColor=FF3B3B" alt="Gemini API" />
   <img src="https://img.shields.io/badge/KaTeX-FF3B3B?style=for-the-badge&labelColor=111111" alt="KaTeX" />
+  <img src="https://img.shields.io/badge/PWA-111111?style=for-the-badge&logo=pwa&logoColor=FF3B3B" alt="PWA" />
 </p>
 
-[Features](#-features) · [Architecture](#-architecture--security) · [Project Structure](#-project-structure) · [Getting Started](#-getting-started) · [Deployment](#-deployment-vercel)
+[Features](#features) · [Architecture](#architecture--security) · [Project Structure](#project-structure) · [Getting Started](#getting-started) · [Deployment](#deployment-vercel)
 
 </div>
 
@@ -35,7 +36,7 @@
 
 ## Overview
 
-**RedzAI v2.0** is an upgraded full-stack migration from the original HTML/JavaScript prototype (archived in the [`v1-html`](https://github.com/itsreedzz/RedzAI/tree/v1-html) branch) into a modern **Next.js App Router** application. It is designed with a sleek black-and-red monochrome aesthetic, fast mobile responsiveness, and multi-layered API security.
+**RedzAI v2.0** is an upgraded full-stack migration from the original HTML/JavaScript prototype (archived in the [`v1-html`](https://github.com/itsreedzz/RedzAI/tree/v1-html) branch) into a modern **Next.js App Router** application. It combines a sleek black-and-red monochrome aesthetic, real-time AI streaming, installable PWA support, production observability, and multi-layered API security.
 
 > **Live App:** [https://redzai.vercel.app](https://redzai.vercel.app)
 
@@ -43,21 +44,29 @@
 
 ## Features
 
-### Multimodal Chat & AI Tools
+### Multimodal Chat & Real-Time Streaming
+- **SSE Streaming & Stop Control:** Streams Gemini responses token-by-token via `streamGenerateContent?alt=sse` (`text/event-stream`) with a **Stop** button (`AbortController`) that cancels upstream requests while preserving partial output in Firestore.
 - **Image Analysis:** Upload `JPG`, `PNG`, or `WebP` images via file picker, full-screen **drag-and-drop**, or direct clipboard **paste (`Ctrl+V`)** with client-side image compression before sending.
-- **Markdown & LaTeX Math:** Clean formatting for prose, tables, code blocks, and mathematical expressions powered by **KaTeX**.
+- **Markdown & LaTeX Math:** Clean formatting for prose, tables, syntax-highlighted code blocks, and mathematical expressions powered by **KaTeX**.
 - **Prompt Starters:** Quick-start cards on the welcome screen (clean symbolic math preview while sending structured LaTeX to Gemini).
 - **Conversation Controls:** Edit and resend user prompts, regenerate the latest AI response, and start fresh threads anytime.
 
 ### Authentication & Cloud Sync
 - **Firebase Authentication:** Supports Email/Password (with password reset) and **Google Sign-In**. Anonymous sessions are automatically rejected.
 - **Cloud Firestore History:** Real-time per-user conversation storage under `users/{userId}/conversations`.
-- **Sidebar Management:** Auto-generated chat titles, search filtering, manual rename, and conversation deletion.
+- **Sidebar Management:** Auto-generated chat titles, date grouping, search filtering, manual rename, and conversation deletion.
 
-### Modern UI/UX
+### Modern UI/UX & Installable PWA
 - **Black-and-Red Dark Theme:** Custom monochrome palette (`#0a0a0c` background with `#ff3b3b` accents) paired with `Inter` and `JetBrains Mono` typography.
 - **Sticky Glassmorphism Header:** Frosted translucent top navigation bar (`backdrop-blur-xl`) that blurs scrolling conversation content underneath.
-- **Mobile-First Layout:** Compact 2×2 starter grid on small screens, safe-area inset support (`viewportFit: 'cover'`), auto-resizing composer (4,000-character limit), and 16px mobile input sizing to prevent iOS Safari auto-zoom.
+- **Mobile-First Layout:** Safe-area inset support (`viewportFit: 'cover'`), auto-resizing composer (4,000-character limit), and 16px mobile input sizing to prevent iOS Safari auto-zoom.
+- **Native Next.js PWA:** Web app manifest (`/manifest.webmanifest`), multi-size & Android `maskable` icons, iOS `apple-icon.png` (`appleWebApp` metadata), production-only Service Worker (`public/sw.js` with Network-First navigation and Cache-First static assets), and a branded `/offline` fallback screen.
+
+### Observability & Reliability
+- **Structured JSON Logging & Request Tracing:** `src/lib/logger.ts` emits single-line JSON logs (`timestamp`, `level`, `service`, `event`, `requestId`, `durationMs`) and propagates `X-Request-Id` across API responses without logging tokens, credentials, emails, prompt text, or image data.
+- **Health Check Endpoint:** `GET /api/health` returns readiness status (`200 ok` / `503 degraded`) with `Cache-Control: no-store` and `X-Request-Id` without exposing environment variable names or values.
+- **Error Boundaries:** Custom `src/app/error.tsx` and `src/app/global-error.tsx` catch unexpected UI crashes with a reference `digest` and retry action.
+- **Analytics & Web Vitals:** Integrated `@vercel/analytics` and `@vercel/speed-insights` for real-time traffic and Core Web Vitals monitoring.
 
 ---
 
@@ -66,22 +75,27 @@
 RedzAI keeps all sensitive credentials on the server and verifies every chat request before calling the Gemini API.
 
 ```text
-Client (Next.js / Browser)
+Client (Next.js / Browser / Installed PWA)
   │  1. Sign in via Firebase Auth (Google / Email)
   │  2. Attach Firebase ID Token (Authorization: Bearer <token>)
+  │  3. Service Worker caches static shell/icons & bypasses /api/*
   ▼
 Vercel Serverless Function (POST /api/chat)
-  │  3. Enforce CORS allowed origin & validate request payload
-  │  4. Verify ID token via FIREBASE_VERIFY_KEY (Identity Toolkit API)
-  │  5. Call Google Gemini API using server-only GEMINI_API_KEY
+  │  4. Attach/propagate X-Request-Id & log structured request metadata
+  │  5. Enforce CORS allowed origin & validate payload with Zod
+  │  6. Verify ID token via FIREBASE_VERIFY_KEY (Identity Toolkit API)
+  │  7. Stream response from Google Gemini API (x-goog-api-key header)
   ▼
 Cloud Firestore (users/{userId}/conversations)
-     6. Strict Firestore Security Rules isolate each user's chat history
+     8. Strict Firestore Security Rules isolate each user's chat history
+
+Monitoring: GET /api/health · Vercel Logs (JSON) · Vercel Analytics & Speed Insights
 ```
 
 - **No exposed Gemini key:** `GEMINI_API_KEY` and `FIREBASE_VERIFY_KEY` remain strictly server-side (`Secret` on Vercel).
 - **Scoped browser config:** `NEXT_PUBLIC_FIREBASE_*` keys are restricted via **Authorized domains** and Google Cloud **Website restrictions**.
-- **Security headers:** Configured directly in `next.config.ts`.
+- **Security & SW headers:** Configured directly in `next.config.ts` (including `Cache-Control: no-cache, no-store, must-revalidate` for `/sw.js`).
+- **Privacy-safe logs:** Prompts, chat histories, images, emails, and bearer tokens are never written to server logs.
 
 ---
 
@@ -93,9 +107,11 @@ Cloud Firestore (users/{userId}/conversations)
 | **Styling & Icons** | Tailwind CSS (`@tailwindcss/postcss`), Lucide React |
 | **Typography** | `next/font/google` (`Inter` & `JetBrains Mono`) |
 | **Math & Markdown** | KaTeX (`katex/dist/katex.min.css`), custom `MarkdownRenderer` |
-| **AI Model** | Google Gemini API (default: `gemini-3-flash-preview`) |
+| **AI & Validation** | Google Gemini API (SSE streaming, default: `gemini-3-flash-preview`), Zod |
 | **Auth & Database** | Firebase Authentication & Cloud Firestore |
-| **Hosting & Backend** | Vercel Serverless Functions (`/api/chat`) |
+| **PWA** | Native Next.js Manifest, Maskable/Apple Icons, Service Worker (`public/sw.js`) |
+| **Observability** | Structured JSON Logger, `/api/health`, Vercel Analytics & Speed Insights |
+| **Hosting & Backend** | Vercel Serverless Functions (`/api/chat`, `/api/health`) |
 
 ---
 
@@ -104,30 +120,43 @@ Cloud Firestore (users/{userId}/conversations)
 ```text
 RedzAI/
 ├── public/
-│   └── RedzAI.png               # App logo & icon
+│   ├── RedzAI.png               # Primary app logo
+│   ├── icon-192.png             # PWA icon (192x192)
+│   ├── icon-512.png             # PWA icon (512x512)
+│   ├── icon-maskable-512.png    # Android maskable PWA icon (512x512)
+│   └── sw.js                    # Service Worker (Network-First + /offline fallback)
 ├── src/
 │   ├── app/
-│   │   ├── api/chat/
-│   │   │   └── route.ts         # Serverless endpoint (token verification + Gemini API)
+│   │   ├── api/
+│   │   │   ├── chat/route.ts    # SSE streaming endpoint (auth verify + Zod + Gemini API)
+│   │   │   └── health/route.ts  # Readiness health check endpoint
+│   │   ├── offline/
+│   │   │   └── page.tsx         # Offline fallback screen
+│   │   ├── apple-icon.png       # iOS Add to Home Screen icon (180x180)
+│   │   ├── error.tsx            # Route-level error boundary
+│   │   ├── global-error.tsx     # Root global error boundary
 │   │   ├── favicon.ico
 │   │   ├── globals.css          # Tailwind CSS & custom styles
-│   │   ├── layout.tsx           # Root layout, fonts, KaTeX CSS, metadata & viewport
+│   │   ├── layout.tsx           # Root layout, fonts, KaTeX, SW, Analytics & Speed Insights
+│   │   ├── manifest.ts          # Native Next.js Web App Manifest
 │   │   └── page.tsx             # Entry page
 │   ├── components/
 │   │   ├── AuthModal.tsx        # Email/Password, reset password & Google Sign-In modal
-│   │   ├── ChatWorkspace.tsx    # Core workspace, Firestore sync, drag-and-drop, header
-│   │   ├── Composer.tsx         # Auto-resizing input, image upload/paste & counter
+│   │   ├── ChatWorkspace.tsx    # Core workspace, SSE streaming, stop control, Firestore sync
+│   │   ├── Composer.tsx         # Auto-resizing input, Stop button, image upload/paste
 │   │   ├── MarkdownRenderer.tsx # Markdown, code block & KaTeX math renderer
 │   │   ├── MessageBubble.tsx    # Chat bubbles, edit/resend & regenerate actions
-│   │   └── Sidebar.tsx          # Conversation list, search, rename, delete & logout
+│   │   ├── Sidebar.tsx          # Conversation list, search, rename, delete & logout
+│   │   └── SwRegister.tsx       # Production-only Service Worker registration
 │   ├── lib/
 │   │   ├── firebase.ts          # Firebase client initialization
 │   │   ├── history.ts           # ID generator & smart chat title helper
-│   │   └── image.ts             # Client-side image compression & validation
+│   │   ├── image.ts             # Client-side image compression & validation
+│   │   └── logger.ts            # Structured JSON logger & X-Request-Id helper
 │   └── types/
 │       └── chat.ts              # Shared TypeScript interfaces
 ├── eslint.config.mjs            # ESLint flat config
-├── next.config.ts               # Next.js config & security headers
+├── next.config.ts               # Next.js config, security headers & /sw.js cache rules
 ├── postcss.config.mjs           # Tailwind PostCSS config
 ├── package.json
 └── tsconfig.json
@@ -187,6 +216,9 @@ npm run lint
 
 # Build for production
 npm run build
+
+# Run production build locally (required to test Service Worker & /offline fallback)
+npm run start
 ```
 
 ---
@@ -202,7 +234,8 @@ npm run build
 3. Ensure your Vercel domain (`*.vercel.app`) and `*.firebaseapp.com` are registered in:
    - **Firebase Console → Authentication → Settings → Authorized domains**
    - **Google Cloud Console → Credentials → Browser API Key → Website restrictions**
-4. Deploy (or **Redeploy** without build cache after changing any `NEXT_PUBLIC_*` variable).
+4. Enable **Analytics** and **Speed Insights** from the respective tabs in your Vercel project dashboard.
+5. Deploy (or **Redeploy** without build cache after changing any `NEXT_PUBLIC_*` variable), then verify `https://redzai.vercel.app/api/health` returns `200 OK` with `"status": "ok"`.
 
 ---
 
