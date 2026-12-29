@@ -287,10 +287,9 @@ export async function POST(req: NextRequest) {
     },
   };
 
-  const model = process.env.GEMINI_MODEL || 'gemini-3-flash-preview';
+  const model = process.env.GEMINI_MODEL?.trim() || 'gemini-3-flash-preview';
   const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`;
 
-  // Teruskan sinyal batal dari client (tombol Stop) ke request upstream Gemini
   const upstreamController = new AbortController();
   const handleClientAbort = () => upstreamController.abort();
   req.signal.addEventListener('abort', handleClientAbort, { once: true });
@@ -330,6 +329,7 @@ export async function POST(req: NextRequest) {
     logEvent('error', {
       event: 'chat.upstream_fetch_error',
       requestId,
+      model,
       durationMs: Date.now() - startedAt,
       errorName: err instanceof Error ? err.name : 'UnknownError',
     });
@@ -341,36 +341,27 @@ export async function POST(req: NextRequest) {
 
   if (!upstreamRes.ok) {
     req.signal.removeEventListener('abort', handleClientAbort);
+    await upstreamRes.body?.cancel().catch(() => {});
+    logEvent(upstreamRes.status === 429 ? 'warn' : 'error', {
+      event: 'chat.upstream_error',
+      requestId,
+      model,
+      status: upstreamRes.status,
+      durationMs: Date.now() - startedAt,
+    });
+
     if (upstreamRes.status === 429) {
-      logEvent('warn', {
-        event: 'chat.upstream_rate_limited',
-        requestId,
-        status: 429,
-        durationMs: Date.now() - startedAt,
-      });
       return NextResponse.json(
         { error: 'Server AI sedang sibuk, coba sebentar lagi.' },
         { status: 429, headers: cors }
       );
     }
     if (upstreamRes.status === 400) {
-      logEvent('warn', {
-        event: 'chat.upstream_bad_request',
-        requestId,
-        status: 400,
-        durationMs: Date.now() - startedAt,
-      });
       return NextResponse.json(
         { error: 'Permintaan tidak dapat diproses oleh AI.' },
         { status: 400, headers: cors }
       );
     }
-    logEvent('error', {
-      event: 'chat.upstream_http_error',
-      requestId,
-      status: upstreamRes.status,
-      durationMs: Date.now() - startedAt,
-    });
     return NextResponse.json(
       { error: 'Gagal menghubungi server AI.' },
       { status: 502, headers: cors }
